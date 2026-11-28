@@ -204,5 +204,9 @@ Deploying an updated flow:
 - [ ] **Referral terms** drafted 28 Nov: https://claude.ai/artifact/Kf5iqQ1N9a7dusvfjAA58c (4 open questions for Mitch at the end).
 - [ ] **F5**: decisions 1 (Stripe deposits) and 5 (Offer interest column exists) are settled. Still open: a real Jotform Sign completion email (none in the inbox yet), client folder template (default: none, F6 keeps making folders), Planner or task list in Teams (default: Teams).
 - [ ] **SMS steps in F1 and F2** need a ClickSend or Twilio connector.
+- [ ] **29 Nov end to end test (in progress).** Landing pages and F1 passed (rows TEST Campaign LinkedIn, Google, Offer01; pipeline ids 5 to 7; recipients mitch@mediawisesolutions.au only). F7 on and runs. F4: first Xero contact lookup hung for 9 minutes with nothing written; run cancelled and F4 switched off. Rebuilt F4 and F8 have retries off so the error shows. Waiting on Mitch to import F1, F2, F3, F4, F6, F8, F9, F10.
+- [ ] **Booking gap.** Someone who books a chat without sending the form gets no pipeline row or prep email (F3 only matches existing rows).
+- [ ] **Deploy the campaign tag fix** (on `redesign`, not live): tags were lost when an ad landed on a page without the form. Needs Mitch's OK to push `website-rebuild`.
+- [ ] Local `npm run build` fails type check on the untracked `_backup_2026-11-27/` folder.
 - [x] **Ops portal** lists, views, seed tasks, Mediawise Ops page and Teams tab (28 Nov). Open items for Mitch now live in Mediawise Tasks.
 - [ ] **Schedule the three agents.**

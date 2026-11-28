@@ -16,7 +16,7 @@ XERO_API = "https://api.xero.com/api.xro/2.0"
 QUOTE_STATUS = "DRAFT"   # DRAFT: Mitch checks the quote in Xero first. Use "SENT" only once happy with it.
 
 
-def xr(method, uri, body, after):
+def xr(method, uri, body, after, retry=False):
     """One Xero API call via Magnetism. The reply text is at body('<action>')?['body'] (a JSON string)."""
     # Magnetism only accepts the full Accounting API address, so every path is prefixed here.
     if uri.startswith("@"):
@@ -30,7 +30,11 @@ def xr(method, uri, body, after):
     if body is not None:
         headers.append({"name": "Content-Type", "value": "application/json"})
         p["body/body"] = body
-    return conn(XR, "send-http-request", p, after)
+    action = conn(XR, "send-http-request", p, after)
+    if not retry:
+        # Fail fast so the run history shows why. A retried POST could also create a second quote or invoice.
+        action["inputs"]["retryPolicy"] = {"type": "none"}
+    return action
 
 
 def xj(name):
@@ -128,7 +132,7 @@ package("xero/F4_Mediawise_Proposal_sent.zip", "F4 Mediawise Proposal sent", "NE
 V7 = "items('For_each_paid_invoice')"
 ROW = "first(body('Row_for_invoice'))"
 f7 = column_map_actions({})
-f7["Get_paid_invoices"] = xr("GET", "/Invoices?where=Status%3D%3D%22PAID%22%20AND%20Type%3D%3D%22ACCREC%22&order=UpdatedDateUTC%20DESC", None, {"Get_pipeline_items": ["Succeeded"]})
+f7["Get_paid_invoices"] = xr("GET", "/Invoices?where=Status%3D%3D%22PAID%22%20AND%20Type%3D%3D%22ACCREC%22&order=UpdatedDateUTC%20DESC", None, {"Get_pipeline_items": ["Succeeded"]}, retry=True)
 # Deposit paid and Final paid are Choice columns (fill in allowed), not Yes/No, so write and check the text "Yes".
 dep_set = f"json(concat('{{\"',{M}?['Deposit paid'],'\":\"Yes\"}}'))"
 fin_set = f"json(concat('{{\"',{M}?['Final paid'],'\":\"Yes\"}}'))"

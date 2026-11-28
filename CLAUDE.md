@@ -121,9 +121,9 @@ Four lists and the dashboard page are on the **Mediawise team site** https://med
 
 - **Mediawise Ops page** (file name Mediawise-Portal.aspx): https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions/SitePages/Mediawise-Portal.aspx
   Banner (SiteAssets/mediawise-ops-banner.png), tool links, live list web parts (open tasks, agents waiting, jobs due, prospects to approve), jobs board, agent log. Buttons in the lists: Mark done, Approve, Resolve (column formatting).
-- **Old copies, pending removal:** the first versions of the four lists are still in the OneDrive site, and the Teams General channel tabs (`Jobs due`, `Open tasks`, `Awaiting approval`, `Needs you`, `Jobs board`) still point at them. Don't write to them. Delete only with Mitch's OK.
+- **Teams:** one tab, `Mediawise Ops`, in the Mediawise Solutions team, General channel.
+- 28 Nov, Mitch approved: the first OneDrive copies of the four lists went to that site's recycle bin (recoverable for a limited time), the five old Teams list tabs were removed, the team was set to **Private** (members: Mitch and the Global Admin account) and the site theme changed to SharePoint's Teal.
 - A SharePoint page can't embed OneDrive lists (`frame-ancestors`), which is why the lists moved.
-- The team is set to Public (members: Mitch and the Global Admin account), so anyone added to the tenant could open these lists.
 
 | List | Column (internal name) | Type |
 |---|---|---|
@@ -203,5 +203,5 @@ Deploying an updated flow:
 - [ ] **Referral terms** drafted 28 Nov: https://claude.ai/artifact/Kf5iqQ1N9a7dusvfjAA58c (4 open questions for Mitch at the end).
 - [ ] **F5**: decisions 1 (Stripe deposits) and 5 (Offer interest column exists) are settled. Still open: a real Jotform Sign completion email (none in the inbox yet), client folder template (default: none, F6 keeps making folders), Planner or task list in Teams (default: Teams).
 - [ ] **SMS steps in F1 and F2** need a ClickSend or Twilio connector.
-- [x] **Ops portal** lists, views, seed tasks, Teams tabs and links page (28 Nov). Open items for Mitch now live in Mediawise Tasks.
+- [x] **Ops portal** lists, views, seed tasks, Mediawise Ops page and Teams tab (28 Nov). Open items for Mitch now live in Mediawise Tasks.
 - [ ] **Schedule the three agents.**

@@ -186,7 +186,7 @@ f1_pairs = [
     ("Campaign", f"coalesce({g('q10_textbox8')},'')"),
     ("Biggest time drain", TD),
     ("Stage", "'Contacted'"),
-    ("Next action date", "formatDateTime(addDays(utcNow(),1),'yyyy-MM-dd')"),
+    ("Next action date", f"formatDateTime(addDays(convertFromUtc(utcNow(),'{TZ}'),1),'yyyy-MM-dd')"),
     ("Notes", f"concat('Ad: ',coalesce({g('q11_textbox9')},''),'. Note: ',coalesce({g('q8_textarea6')},''))"),
 ]
 expected = [t for t, _ in f1_pairs if t not in ("Title", "Business name")]
@@ -223,7 +223,9 @@ package("F1_Mediawise_New_lead.zip", "F1 Mediawise New lead", "Jotform enquiry t
 # ---------------- F2 Lead nudge ----------------
 I = "items('For_each_lead')"
 first = f"first(split(coalesce({col(I,'Contact name')},'there'),' '))"
-days = f"div(sub(ticks(utcNow()),ticks({I}?['Created'])),864000000000)"
+# Whole calendar days in Brisbane, so a lead from any time yesterday gets the day 1 email this morning.
+day_start = lambda x: f"ticks(startOfDay(convertFromUtc({x},'{TZ}')))"
+days = f"div(sub({day_start('utcNow()')},{day_start(I + '?[' + chr(39) + 'Created' + chr(39) + ']')}),864000000000)"
 f2_emails = {
     "1": ("Quick follow up from Mitch",
           f"<p>Hi @{{{first}}},</p><p>Thanks again for reaching out yesterday. If it's easier to talk it through than type it out, grab a 20 minute slot here and we'll look at where the time is going:</p><p><a href=\"{BOOK}\">Book a 20 minute chat</a></p><p>No slides, no hard sell.</p>{SIG}"),

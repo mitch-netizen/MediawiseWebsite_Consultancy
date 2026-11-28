@@ -33,6 +33,7 @@ No secrets live in these files. The F6 webhook link is never stored here.
 | `XERO_TENANT_ID`, `XERO_ACCOUNT_CODE` | Xero flows only. Tenant ID appears once the connector is connected. |
 | `GO_LIVE_PCT`, `GO_LIVE_PCT_BIG`, `BIG_DEAL_OVER` | F8 go live invoice is the proposal value times 0.5 for setups up to $5,000, and times 0.3 above that (bundles pay 40% deposit, 30% at build complete, 30% at go live). The build complete invoice for big deals is raised by hand. |
 | `HOWTO_URL` | F8 how to guide link. Empty leaves it out. |
+| `SENDER` | Shared mailbox every flow email is sent from (`notifications@mediawisesolutions.au`), with replies going to `ME`. The Outlook connection's owner needs "Send as" on it. Empty sends from their own mailbox. |
 
 ## Deploy a changed flow (Update, not New)
 

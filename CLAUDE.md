@@ -166,6 +166,7 @@ How the flows are written:
 - F7 and F8 create or update the Mediawise Jobs row, matched on Pipeline ID (`jobs_upsert` in `build.py`, details in `ops/README.md`). Deposits go through Stripe, so without a Xero "Deposit" invoice the job row first appears at go live.
 - Jotform webhooks arrive as multipart, and `rawRequest` keys come doubled (`q2_q2_textbox0`). The `G()` and `g()` helpers coalesce all key variants.
 - Never use `createArray()` with no arguments. Use `json('[]')`.
+- Flow emails are sent from the shared mailbox `notifications@mediawisesolutions.au` with Reply To set to Mitch (`SENDER` in `build.py`, 29 Nov). F7 sends no email. Test data must only ever use mitch@mediawisesolutions.au as the recipient.
 
 Deploying an updated flow:
 1. Go to make.powerapps.com, then flows/import (Import Package Legacy). Open it on make.powerapps.com directly: on make.powerautomate.com the import page sits in a frame the browser tools can't reach. The browser upload only takes files Mitch has attached in chat, so send him the zips and ask him to drag them back in.

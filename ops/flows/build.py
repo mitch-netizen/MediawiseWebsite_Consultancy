@@ -28,6 +28,10 @@ GO_LIVE_PCT = 0.5           # F8 go live invoice = proposal value x GO_LIVE_PCT 
 GO_LIVE_PCT_BIG = 0.3       # ...and for setups over BIG_DEAL_OVER (bundles: 40% deposit, 30% at build complete, 30% at go live).
 BIG_DEAL_OVER = 5000        # The build complete invoice for big deals is raised by hand.
 HOWTO_URL = ""              # F8: link to the client how to guide. Blank leaves the link out.
+
+# Every flow email is sent from this shared mailbox, with replies going to ME. The person who owns the Outlook
+# connection needs "Send as" on it. Leave EMPTY to send from that person's own mailbox instead.
+SENDER = "notifications@mediawisesolutions.au"
 # ===========================================================================================
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -68,7 +72,11 @@ def sp_update(id_expr, body_expr, after, list_name=LIST, site=SITE):
     return conn(SP, "HttpRequest", {"dataset": site, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{list_name}')/items(@{{{id_expr}}})", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata", "IF-MATCH": "*", "X-HTTP-Method": "MERGE"}, "parameters/body": body_expr}, after)
 
 def email(to, subject, body, after):
-    return conn(OL, "SendEmailV2", {"emailMessage/To": to, "emailMessage/Subject": subject, "emailMessage/Body": body, "emailMessage/Importance": "Normal"}, after)
+    params = {"emailMessage/To": to, "emailMessage/Subject": subject, "emailMessage/Body": body, "emailMessage/Importance": "Normal"}
+    if not SENDER:
+        return conn(OL, "SendEmailV2", params, after)
+    # Operation and parameter names read from the designer's code view on 29 Nov.
+    return conn(OL, "SharedMailboxSendEmailV2", {"emailMessage/MailboxAddress": SENDER, **params, "emailMessage/ReplyTo": ME}, after)
 
 def teams(body, after):
     return conn(TM, "PostMessageToConversation", {"poster": "Flow bot", "location": "Chat with Flow bot", "body/recipient": ME, "body/messageBody": body}, after)

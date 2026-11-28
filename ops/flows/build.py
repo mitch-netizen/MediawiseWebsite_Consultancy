@@ -61,11 +61,11 @@ def col(item, title):
 def conn(api, op, params, after):
     return {"type": "OpenApiConnection", "runAfter": after, "inputs": {"host": {"connectionName": api, "operationId": op, "apiId": f"/providers/Microsoft.PowerApps/apis/{api}"}, "parameters": params, "authentication": "@parameters('$authentication')"}}
 
-def sp_get(uri, after):
-    return conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "GET", "parameters/uri": uri, "parameters/headers": {"Accept": "application/json;odata=nometadata"}}, after)
+def sp_get(uri, after, site=SITE):
+    return conn(SP, "HttpRequest", {"dataset": site, "parameters/method": "GET", "parameters/uri": uri, "parameters/headers": {"Accept": "application/json;odata=nometadata"}}, after)
 
-def sp_update(id_expr, body_expr, after, list_name=LIST):
-    return conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{list_name}')/items(@{{{id_expr}}})", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata", "IF-MATCH": "*", "X-HTTP-Method": "MERGE"}, "parameters/body": body_expr}, after)
+def sp_update(id_expr, body_expr, after, list_name=LIST, site=SITE):
+    return conn(SP, "HttpRequest", {"dataset": site, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{list_name}')/items(@{{{id_expr}}})", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata", "IF-MATCH": "*", "X-HTTP-Method": "MERGE"}, "parameters/body": body_expr}, after)
 
 def email(to, subject, body, after):
     return conn(OL, "SendEmailV2", {"emailMessage/To": to, "emailMessage/Subject": subject, "emailMessage/Body": body, "emailMessage/Importance": "Normal"}, after)
@@ -462,6 +462,7 @@ package("F9_Mediawise_Results_report.zip", "F9 Mediawise Results report", "30 da
 
 # ---------------- Mediawise Jobs (client delivery list), used by F7 and F8 ----------------
 JOBS = "Mediawise Jobs"
+JOBS_SITE = "https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions"   # team site, not the OneDrive site
 
 def jobs_upsert(prefix, row, event, note, after):
     """Creates or updates the Mediawise Jobs row for one pipeline row, matched on Pipeline ID.
@@ -505,13 +506,13 @@ def jobs_upsert(prefix, row, event, note, after):
     fields, last, body = safe_fields(n("fields"), pairs, {n("find_job"): ["Succeeded"]},
                                      columns=n("columns"), types=TEXT_TYPES + ("Number", "Currency"))
     save = {"type": "If", "runAfter": {}, "expression": {"greater": [f"@length(body('{n('find_job')}'))", 0]},
-            "actions": {n("update_job"): sp_update(f"{job}?['ID']", body, {}, JOBS)},
-            "else": {"actions": {n("create_job"): conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{JOBS}')/items", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}, "parameters/body": body}, {})}}}
+            "actions": {n("update_job"): sp_update(f"{job}?['ID']", body, {}, JOBS, JOBS_SITE)},
+            "else": {"actions": {n("create_job"): conn(SP, "HttpRequest", {"dataset": JOBS_SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{JOBS}')/items", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}, "parameters/body": body}, {})}}}
     inner = {
-        n("columns"): sp_get(f"_api/web/lists/getbytitle('{JOBS}')/fields?$filter=Hidden eq false and ReadOnlyField eq false&$select=Title,InternalName,TypeAsString", {}),
+        n("columns"): sp_get(f"_api/web/lists/getbytitle('{JOBS}')/fields?$filter=Hidden eq false and ReadOnlyField eq false&$select=Title,InternalName,TypeAsString", {}, JOBS_SITE),
         n("title_to_internal_name"): {"type": "Select", "runAfter": {n("columns"): ["Succeeded"]}, "inputs": {"from": f"@body('{n('columns')}')?['value']", "select": "@concat('\"',item()?['Title'],'\":\"',item()?['InternalName'],'\"')"}},
         n("map"): {"type": "Compose", "runAfter": {n("title_to_internal_name"): ["Succeeded"]}, "inputs": f"@json(concat('{{',join(body('{n('title_to_internal_name')}'),','),'}}'))"},
-        n("items"): sp_get(f"_api/web/lists/getbytitle('{JOBS}')/items?$top=5000", {n("map"): ["Succeeded"]}),
+        n("items"): sp_get(f"_api/web/lists/getbytitle('{JOBS}')/items?$top=5000", {n("map"): ["Succeeded"]}, JOBS_SITE),
         n("find_job"): {"type": "Query", "runAfter": {n("items"): ["Succeeded"]}, "inputs": {"from": f"@body('{n('items')}')?['value']",
             "where": f"@equals(float(coalesce(item()?[coalesce({jm}?['Pipeline ID'],'__none__')],0)),float({row}?['ID']))"}},
         **fields,

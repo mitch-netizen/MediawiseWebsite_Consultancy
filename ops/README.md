@@ -54,7 +54,7 @@ F4, F7 and F8 were created on 28 Nov, so they use Update too. Only a flow that h
 
 ## Mediawise Jobs steps (F7 and F8)
 
-F7 and F8 keep the "Mediawise Jobs" list (client delivery, same OneDrive site) in step with the pipeline. The shared code is `jobs_upsert()` in `build.py`. The job row is matched on **Pipeline ID**, which holds the pipeline row's ID. Columns are looked up by display title, so renaming a Jobs column in the list stops it being written.
+F7 and F8 keep the "Mediawise Jobs" list (client delivery, on the Mediawise team site, `JOBS_SITE` in `build.py`; the pipeline stays in OneDrive) in step with the pipeline. The shared code is `jobs_upsert()` in `build.py`. The job row is matched on **Pipeline ID**, which holds the pipeline row's ID. Columns are looked up by display title, so renaming a Jobs column in the list stops it being written.
 
 | When | Job row |
 |---|---|

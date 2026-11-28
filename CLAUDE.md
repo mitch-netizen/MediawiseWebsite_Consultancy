@@ -117,12 +117,13 @@ Column titles have NO brackets ("Proposal value ex GST", not "(ex GST)"). Every 
 
 ### Ops portal (built 28 Nov)
 
-Four lists sit next to Pipeline in the same OneDrive site (`.../Lists/<list name>/<view name>.aspx`). Pipeline stays the sales record.
+Four lists and the dashboard page are on the **Mediawise team site** https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions (moved there 28 Nov, with Mitch's OK, so the page can show them live). Pipeline stays in the OneDrive site and stays the sales record.
 
-- **Teams tabs** show the views: team Mediawise Solutions, General channel, tabs `Jobs due`, `Open tasks`, `Awaiting approval`, `Needs you`, `Jobs board`: https://teams.cloud.microsoft/l/channel/19%3A9MLMefKVFjxNdq2t54JgJHbPywu7YUlo6qNDs_9Wf_c1%40thread.tacv2/Mediawise%20Solutions?groupId=27995533-cf87-48e1-80ae-c6e647508b1a&tenantId=dbaeb5b4-5314-4b81-a5da-a5412217d466
-- **Portal page** holds the links (five views, Pipeline, Power Automate, Cloudflare Pages, Stripe): https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions/SitePages/Mediawise-Portal.aspx
-- Don't try embedding the views in a SharePoint page again. OneDrive's `frame-ancestors` policy blocks sharepoint.com pages (it allows Teams). The site's allowed embed domains were tried and put back as they were.
-- The team is set to Public in this tenant (members: Mitch and the Global Admin account). The list data stays in Mitch's OneDrive.
+- **Mediawise Ops page** (file name Mediawise-Portal.aspx): https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions/SitePages/Mediawise-Portal.aspx
+  Banner (SiteAssets/mediawise-ops-banner.png), tool links, live list web parts (open tasks, agents waiting, jobs due, prospects to approve), jobs board, agent log. Buttons in the lists: Mark done, Approve, Resolve (column formatting).
+- **Old copies, pending removal:** the first versions of the four lists are still in the OneDrive site, and the Teams General channel tabs (`Jobs due`, `Open tasks`, `Awaiting approval`, `Needs you`, `Jobs board`) still point at them. Don't write to them. Delete only with Mitch's OK.
+- A SharePoint page can't embed OneDrive lists (`frame-ancestors`), which is why the lists moved.
+- The team is set to Public (members: Mitch and the Global Admin account), so anyone added to the tenant could open these lists.
 
 | List | Column (internal name) | Type |
 |---|---|---|

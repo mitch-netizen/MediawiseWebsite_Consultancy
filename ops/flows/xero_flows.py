@@ -143,16 +143,18 @@ f7["For_each_paid_invoice"] = {"type": "Foreach", "foreach": f"@coalesce({xj('Ge
         "expression": {"and": [{"greater": ["@length(body('Row_for_invoice'))", 0]}, {"equals": [f"@startsWith(toLower(coalesce({V7}?['Reference'],'')),'deposit')", True]},
                                already("Deposit paid"), {"equals": [f"@empty({M}?['Deposit paid'])", False]}]},
         "actions": {"Tick_deposit_paid": sp_update(f"{ROW}?['ID']", "@" + dep_set, {}), **stage_acts,
+                    **jobs_upsert("Deposit_job", ROW, "deposit", "Deposit paid", {"Tick_deposit_paid": ["Succeeded"]}),
                     "Deposit_alert": teams(f"<p><b>Deposit paid: @{{{V7}?['Contact']?['Name']}}.</b> Stage moved to Build. Time to start.</p>", {"Stage_save": ["Succeeded", "Failed"]})},
         "else": {"actions": {}}},
     "If_final_invoice": {"type": "If", "runAfter": {"If_deposit_invoice": ["Succeeded", "Failed"]},
         "expression": {"and": [{"greater": ["@length(body('Row_for_invoice'))", 0]}, {"equals": [f"@startsWith(toLower(coalesce({V7}?['Reference'],'')),'final')", True]},
                                already("Final paid"), {"equals": [f"@empty({M}?['Final paid'])", False]}]},
         "actions": {"Tick_final_paid": sp_update(f"{ROW}?['ID']", "@" + fin_set, {}),
+                    **jobs_upsert("Final_job", ROW, "final", "Final invoice paid", {"Tick_final_paid": ["Succeeded"]}),
                     "Final_alert": teams(f"<p><b>Final invoice paid: @{{{V7}?['Contact']?['Name']}}.</b></p>", {"Tick_final_paid": ["Succeeded"]})},
         "else": {"actions": {}}},
 }}
-package("xero/F7_Mediawise_Payment_received.zip", "F7 Mediawise Payment received", "NEEDS XERO: every 2 hours, ticks Deposit paid or Final paid from paid Xero invoices",
+package("xero/F7_Mediawise_Payment_received.zip", "F7 Mediawise Payment received", "NEEDS XERO: every 2 hours, ticks Deposit paid or Final paid from paid Xero invoices and updates Mediawise Jobs",
         {"Recurrence": {"type": "Recurrence", "recurrence": {"frequency": "Hour", "interval": 2, "timeZone": TZ}}}, f7, [SP, TM, XR])
 
 # ---------------- F8 Go live ----------------
@@ -186,7 +188,8 @@ f8["For_each_go_live"] = {"type": "Foreach", "foreach": "@body('Go_lives_to_proc
         f"<p>Hi @{{first(split(coalesce({C(G8, 'Contact name')},'there'),' '))}},</p><p>Your new setup is now live. Your final invoice is on its way from Xero in a separate email.</p>{howto}"
         f"<p>If anything looks off or you want a change, reply to this email or call me on 0409 265 711. I will check in again in 30 days with your results.</p>{SIG}", {"Email_invoice_from_Xero": ["Succeeded", "Failed"]}),
     **g_acts,
+    **jobs_upsert("Live_job", G8, "golive", "Went live", {"GoLive_save": ["Succeeded"]}),
     "Go_live_alert": teams(f"<p><b>Go live processed: @{{{G8}?['Title']}}.</b> Final invoice created in Xero (@{{{final_amt}}} ex GST), client emailed, 30 day report set.</p>", {"GoLive_save": ["Succeeded"]}),
 }}
-package("xero/F8_Mediawise_Go_live.zip", "F8 Mediawise Go live", "NEEDS XERO: when Stage is Live, create and send the final Xero invoice, email the client, set the 30 day follow up",
+package("xero/F8_Mediawise_Go_live.zip", "F8 Mediawise Go live", "NEEDS XERO: when Stage is Live, create and send the final Xero invoice, email the client, set the 30 day follow up, update Mediawise Jobs",
         {"Recurrence": {"type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f8, [SP, TM, OL, XR])

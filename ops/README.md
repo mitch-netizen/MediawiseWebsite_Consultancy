@@ -43,7 +43,7 @@ No secrets live in these files. The F6 webhook link is never stored here.
 5. Import. **Import switches the flow off, so turn it back on.**
 6. Run the flow's test checklist below.
 
-New flows (F4, F7, F8) use Create as new, not Update.
+F4, F7 and F8 were created on 28 Nov, so they use Update too. Only a flow that has never been imported uses Create as new.
 
 ## F6 webhook (Mitch does this)
 
@@ -51,6 +51,22 @@ New flows (F4, F7, F8) use Create as new, not Update.
 2. In Jotform, open "Mediawise Solutions: Client Onboarding" (263265428227056), then Settings, Integrations, WebHooks.
 3. Paste the URL, save.
 4. Submit a test onboarding and check the F6 run history.
+
+## Mediawise Jobs steps (F7 and F8)
+
+F7 and F8 keep the "Mediawise Jobs" list (client delivery, same OneDrive site) in step with the pipeline. The shared code is `jobs_upsert()` in `build.py`. The job row is matched on **Pipeline ID**, which holds the pipeline row's ID. Columns are looked up by display title, so renaming a Jobs column in the list stops it being written.
+
+| When | Job row |
+|---|---|
+| F7 ticks Deposit paid | Create or update. Stage Build, Next action "Start the build" dated today. A job already at Live, Care plan or Done keeps its stage and next action. |
+| F7 ticks Final paid | Create or update. Adds a note. A new row starts at Live; an existing stage and next action are left alone. |
+| F8 processes a go live | Create or update. Stage Live, Go live date, Next action "Check the 30 day results" in 30 days. A job at Care plan or Done keeps its stage and next action. |
+
+- Offer (from Offer interest), Setup value (from Proposal value), Care plan, Kickoff date, Go live date and Client folder are only filled when blank on the job, so edits made in Jobs are kept.
+- Each event adds one line to the job's Notes, such as `[Deposit paid 2026-11-30]`.
+- The job steps sit in a Scope. If they fail, the invoice and pipeline steps still happen and Teams says which client needs fixing by hand. They are not retried.
+- Deposits are taken through Stripe, and F7 only sees Xero invoices. Unless there is a Xero invoice with a Reference starting "Deposit", the job row first appears at go live (F8) or when the final invoice is paid. Add it by hand earlier if you want to track the build, with Pipeline ID filled in so the flows update it and don't make a second one.
+- F8 only runs for rows with a Proposal value above zero, so a row without one gets no job from F8.
 
 ## Test checklist per flow
 
@@ -92,9 +108,11 @@ Use a test business name that starts with TEST so the rows are easy to tidy afte
 
 **F7 Payment received** (needs Xero)
 - Mark a TEST invoice paid in Xero with Reference "Deposit - <business>". Within 2 hours Deposit paid ticks, Stage moves to Build, Teams alerts. Same with "Final - <business>" for Final paid.
+- Mediawise Jobs has one row for that business with the right Pipeline ID. After the deposit it is at Build. After the final payment there is still only one row, with a second note.
 
 **F8 Go live** (needs Xero)
 - Set a TEST row to Live. A final invoice appears in Xero and is emailed from Xero, the client gets the go live email, Go live date and Next action date (+30 days) fill in.
+- Mediawise Jobs: the row (created if missing) moves to Live with the go live date and the 30 day next action. A second F8 run changes nothing.
 
 ## What was changed in the review (summary)
 

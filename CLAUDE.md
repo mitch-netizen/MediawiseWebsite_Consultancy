@@ -115,6 +115,44 @@ The full plan is the "Mediawise Operating System: Automation Blueprint" doc: htt
 
 Column titles have NO brackets ("Proposal value ex GST", not "(ex GST)"). Every Choice column allows fill in values and has no fixed choices. Currency values arrive as numbers: never wrap them in `empty()` (Power Automate refuses it); use `greater(float(coalesce(x,0)),0)`.
 
+### Ops portal (built 28 Nov)
+
+Four lists sit next to Pipeline in the same OneDrive site (`.../Lists/<list name>/<view name>.aspx`). Pipeline stays the sales record.
+
+- **Teams tabs** show the views: team Mediawise Solutions, General channel, tabs `Jobs due`, `Open tasks`, `Awaiting approval`, `Needs you`, `Jobs board`: https://teams.cloud.microsoft/l/channel/19%3A9MLMefKVFjxNdq2t54JgJHbPywu7YUlo6qNDs_9Wf_c1%40thread.tacv2/Mediawise%20Solutions?groupId=27995533-cf87-48e1-80ae-c6e647508b1a&tenantId=dbaeb5b4-5314-4b81-a5da-a5412217d466
+- **Portal page** holds the links (five views, Pipeline, Power Automate, Cloudflare Pages, Stripe): https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions/SitePages/Mediawise-Portal.aspx
+- Don't try embedding the views in a SharePoint page again. OneDrive's `frame-ancestors` policy blocks sharepoint.com pages (it allows Teams). The site's allowed embed domains were tried and put back as they were.
+- The team is set to Public in this tenant (members: Mitch and the Global Admin account). The list data stays in Mitch's OneDrive.
+
+| List | Column (internal name) | Type |
+|---|---|---|
+| Mediawise Jobs | Title (client business) | Text |
+| | Offer (Offer) | Choice, fill in allowed: the five offers, three bundles, Bespoke |
+| | Stage (Stage) | Choice: Won, Onboarding, Build, Live, Care plan, Done. Default Won |
+| | Setup value ex GST (SetupValue) | Currency |
+| | Care plan per month ex GST (CarePlanMonthly) | Currency |
+| | Kickoff date (KickoffDate), Go live date (GoLiveDate), Next action date (NextActionDate) | Date |
+| | Next action (NextAction), Client folder (ClientFolder) | Text |
+| | Pipeline ID (PipelineID) | Number, the Pipeline row ID |
+| | Notes (Notes) | Note |
+| Mediawise Prospects | Contact name (ContactName), Contact email (ContactEmail), Industry, Location, Source | Text |
+| | Fit score (FitScore) | Number 1 to 5 |
+| | Status (Status) | Choice: New, Drafted, Approved, Sent, Replied, Booked, Passed. Default New |
+| | Draft first message (DraftFirstMessage), Notes | Note |
+| Mediawise Agent Log | Title (one line summary), Needs from Mitch (NeedsFromMitch) | Text |
+| | Agent (Agent) | Choice: BDM, Marketing and research, Automation engineer |
+| | Details (Details) | Note |
+| | Resolved (Resolved) | Yes/No, default No |
+| | Run date (RunDate) | Date |
+| Mediawise Tasks | Owner (Owner) | Choice: Mitch, BDM, Marketing, Automation. Default Mitch |
+| | Due date (DueDate) | Date |
+| | Detail (Detail) | Note |
+| | Status (Status) | Choice: Open, Done. Default Open |
+
+Views: Jobs `Board` (by Stage) and `Due in 3 days` (Next action date up to today plus 3, not Done); Prospects `Awaiting approval` (Drafted); Agent Log `Needs you` (Needs from Mitch filled, not Resolved); Tasks `Open for Mitch` (owner Mitch, not Done). Jobs Next action date and Tasks Due date have column formatting that highlights overdue dates (turns on about midnight Brisbane after the date while the site stays on US Pacific; not yet seen on a real row).
+
+Planned agents, none scheduled yet (one row each in Agent Log): BDM (Mondays, finds prospects, fit scores, drafts first messages, nothing sent without approval), Marketing and research (Fridays, campaign brief, research, next article), Automation engineer (daily, flow runs and open flow items).
+
 ### Flows
 
 `ops/flows/build.py` generates the legacy import zips for every flow (`python3 build.py`, output in `ops/flows/dist/`, ignored by git). `python3 validate.py` checks them. `build.py --xero` builds F4, F7 and F8 once `XERO_TENANT_ID` is set. Full steps and test checklists are in `ops/README.md`. F5 is a spec only: `ops/specs/F5_Won.md`. SMS steps in F1 and F2 stay off until `SMS_PROVIDER` is set. Review link: set `REVIEW` in the config block.
@@ -123,7 +161,8 @@ Column titles have NO brackets ("Proposal value ex GST", not "(ex GST)"). Every 
 
 How the flows are written:
 - Every flow looks up columns by display title at run time (column map), so internal names aren't hard coded.
-- `safe_fields` writes only the columns that exist, and skips Number and Currency columns.
+- `safe_fields` writes only the columns that exist, and skips Number and Currency columns unless the caller asks for them (only `jobs_upsert` does, with real numbers).
+- F7 and F8 create or update the Mediawise Jobs row, matched on Pipeline ID (`jobs_upsert` in `build.py`, details in `ops/README.md`). Deposits go through Stripe, so without a Xero "Deposit" invoice the job row first appears at go live.
 - Jotform webhooks arrive as multipart, and `rawRequest` keys come doubled (`q2_q2_textbox0`). The `G()` and `g()` helpers coalesce all key variants.
 - Never use `createArray()` with no arguments. Use `json('[]')`.
 
@@ -158,8 +197,10 @@ Deploying an updated flow:
   - Test Jotform submissions.
   - 28 Nov webhook test: OneDrive folder `Clients/TEST Webhook Check`, the "One thing before we kick off" email to Mitch, and its Jotform submission.
 - [x] **Imports done 28 Nov.** Six hardened flows updated and on. F4, F7, F8 created; F7 on, F4 and F8 off pending the dummy row test.
-- [ ] **Import the fixed F4, F7, F8 with Update**, then rerun F4 against the TEST Xero Check row, check the DRAFT quote and contact in Xero, delete both, delete the row, turn F4 on. F8 live test only with Mitch's OK.
+- [ ] **Import the fixed F4, F7, F8 with Update** (rebuilt 28 Nov with the Jobs steps; zips in `ops/flows/dist/xero/`), then rerun F4 against the TEST Xero Check row, check the DRAFT quote and contact in Xero, delete both, delete the row, turn F4 on. F8 live test only with Mitch's OK.
 - [x] **Campaign page** /get-paid-faster-chat/ live on production with noindex; UTM tags reach the Jotform hidden fields (q9, q10, q11). Checked 28 Nov.
 - [ ] **Referral terms** drafted 28 Nov: https://claude.ai/artifact/Kf5iqQ1N9a7dusvfjAA58c (4 open questions for Mitch at the end).
 - [ ] **F5**: decisions 1 (Stripe deposits) and 5 (Offer interest column exists) are settled. Still open: a real Jotform Sign completion email (none in the inbox yet), client folder template (default: none, F6 keeps making folders), Planner or task list in Teams (default: Teams).
 - [ ] **SMS steps in F1 and F2** need a ClickSend or Twilio connector.
+- [x] **Ops portal** lists, views, seed tasks, Teams tabs and links page (28 Nov). Open items for Mitch now live in Mediawise Tasks.
+- [ ] **Schedule the three agents.**

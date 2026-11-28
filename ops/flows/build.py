@@ -64,8 +64,8 @@ def conn(api, op, params, after):
 def sp_get(uri, after):
     return conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "GET", "parameters/uri": uri, "parameters/headers": {"Accept": "application/json;odata=nometadata"}}, after)
 
-def sp_update(id_expr, body_expr, after):
-    return conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{LIST}')/items(@{{{id_expr}}})", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata", "IF-MATCH": "*", "X-HTTP-Method": "MERGE"}, "parameters/body": body_expr}, after)
+def sp_update(id_expr, body_expr, after, list_name=LIST):
+    return conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{list_name}')/items(@{{{id_expr}}})", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata", "IF-MATCH": "*", "X-HTTP-Method": "MERGE"}, "parameters/body": body_expr}, after)
 
 def email(to, subject, body, after):
     return conn(OL, "SendEmailV2", {"emailMessage/To": to, "emailMessage/Subject": subject, "emailMessage/Body": body, "emailMessage/Importance": "Normal"}, after)
@@ -104,19 +104,24 @@ def column_map_actions(after):
         "Get_pipeline_items": sp_get(f"_api/web/lists/getbytitle('{LIST}')/items?$top=5000", {"Column_map": ["Succeeded"]}),
     }
 
-def safe_fields(prefix, pairs, after):
+TEXT_TYPES = ("Text", "Note", "Choice", "DateTime", "Boolean")
+
+def safe_fields(prefix, pairs, after, columns="Get_list_columns", types=TEXT_TYPES):
     """Returns (actions, body_expr). Writes only to columns that exist on the list, matched by display name.
     Only Text, Note, Choice, DateTime and Boolean columns are written. Number, Currency, Integer, URL,
     Lookup, MultiChoice and anything else are skipped, because a plain string would make SharePoint reject the
-    whole update (and with it the lead or the status change)."""
+    whole update (and with it the lead or the status change).
+    Only pass Number or Currency in types when every value for those columns is already a number or null.
+    columns is the action that read the target list's columns (the Pipeline by default)."""
     vals = "json('{}')"
     for title, val in pairs:
         vals = f"setProperty({vals},'{title}',{val})"
     v, f, sel = f"{prefix}_values", f"{prefix}_columns_found", f"{prefix}_pairs"
     enc = f"string(createArray(outputs('{v}')?[item()?['Title']]))"
+    allowed = ",".join(f"'{t}'" for t in types)
     acts = {
         v: {"type": "Compose", "runAfter": after, "inputs": "@" + vals},
-        f: {"type": "Query", "runAfter": {v: ["Succeeded"]}, "inputs": {"from": "@body('Get_list_columns')?['value']", "where": f"@and(contains(outputs('{v}'),item()?['Title']),contains(createArray('Text','Note','Choice','DateTime','Boolean'),item()?['TypeAsString']))"}},
+        f: {"type": "Query", "runAfter": {v: ["Succeeded"]}, "inputs": {"from": f"@body('{columns}')?['value']", "where": f"@and(contains(outputs('{v}'),item()?['Title']),contains(createArray({allowed}),item()?['TypeAsString']))"}},
         sel: {"type": "Select", "runAfter": {f: ["Succeeded"]}, "inputs": {"from": f"@body('{f}')", "select": f"@concat('\"',item()?['InternalName'],'\":',substring({enc},1,sub(length({enc}),2)))"}},
     }
     return acts, sel, f"@json(concat('{{',join(body('{sel}'),','),'}}'))"
@@ -453,6 +458,71 @@ f9["For_each_report_ready"] = {"type": "Foreach", "foreach": "@body('Ready_to_se
 package("F9_Mediawise_Results_report.zip", "F9 Mediawise Results report", "30 days after go live: report draft for Mitch, then the results email to the client",
         {"Recurrence": {"type": "Recurrence", "recurrence": {"frequency": "Day", "interval": 1, "schedule": {"hours": ["8"], "minutes": [20]}, "timeZone": TZ}}},
         f9, [SP, TM, OL])
+
+
+# ---------------- Mediawise Jobs (client delivery list), used by F7 and F8 ----------------
+JOBS = "Mediawise Jobs"
+
+def jobs_upsert(prefix, row, event, note, after):
+    """Creates or updates the Mediawise Jobs row for one pipeline row, matched on Pipeline ID.
+    row is the expression for the pipeline item. event is 'deposit', 'final' or 'golive'.
+    Details already on the job are kept; blanks are filled from the pipeline. Stage never moves backwards.
+    Everything sits in a Scope so a Jobs problem never blocks the Xero or pipeline steps; Mitch gets a Teams alert."""
+    n = lambda x: f"{prefix}_{x}"
+    jm = f"outputs('{n('map')}')"
+    job = f"first(body('{n('find_job')}'))"
+    old = lambda t: f"{job}?[coalesce({jm}?['{t}'],'__none__')]"
+    new = lambda t: C(row, t)
+    keep = lambda t, src: f"coalesce({old(t)},{new(src)})"
+    today = today_local
+    stage = f"coalesce({old('Stage')},'')"
+    pairs = [
+        ("Title", f"coalesce({job}?['Title'],{row}?['Title'])"),
+        ("Pipeline ID", f"{row}?['ID']"),
+        ("Offer", keep("Offer", "Offer interest")),
+        ("Setup value ex GST", keep("Setup value ex GST", "Proposal value ex GST")),
+        ("Care plan per month ex GST", keep("Care plan per month ex GST", "Care plan per month ex GST")),
+        ("Kickoff date", keep("Kickoff date", "Kickoff date")),
+        ("Client folder", keep("Client folder", "Client folder")),
+        ("Notes", f"concat(coalesce({old('Notes')},''),if(empty(coalesce({old('Notes')},'')),'',{NL}),'[{note} ',{today},']')"),
+    ]
+    if event == "final":
+        pairs += [("Stage", f"coalesce({old('Stage')},'Live')"), ("Go live date", keep("Go live date", "Go live date"))]
+    else:
+        past, target, action, date = {
+            "deposit": ("createArray('Live','Care plan','Done')", "Build", "Start the build", today),
+            "golive": ("createArray('Care plan','Done')", "Live", "Check the 30 day results",
+                       f"formatDateTime(addDays(convertFromUtc(utcNow(),'{TZ}'),30),'yyyy-MM-dd')"),
+        }[event]
+        done = f"contains({past},{stage})"
+        pairs += [("Stage", f"if({done},{old('Stage')},'{target}')"),
+                  ("Next action", f"if({done},{old('Next action')},'{action}')"),
+                  ("Next action date", f"if({done},{old('Next action date')},{date})")]
+        if event == "golive":
+            pairs.append(("Go live date", f"coalesce({old('Go live date')},{new('Go live date')},{today})"))
+        else:
+            pairs.append(("Go live date", keep("Go live date", "Go live date")))
+    fields, last, body = safe_fields(n("fields"), pairs, {n("find_job"): ["Succeeded"]},
+                                     columns=n("columns"), types=TEXT_TYPES + ("Number", "Currency"))
+    save = {"type": "If", "runAfter": {}, "expression": {"greater": [f"@length(body('{n('find_job')}'))", 0]},
+            "actions": {n("update_job"): sp_update(f"{job}?['ID']", body, {}, JOBS)},
+            "else": {"actions": {n("create_job"): conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{JOBS}')/items", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}, "parameters/body": body}, {})}}}
+    inner = {
+        n("columns"): sp_get(f"_api/web/lists/getbytitle('{JOBS}')/fields?$filter=Hidden eq false and ReadOnlyField eq false&$select=Title,InternalName,TypeAsString", {}),
+        n("title_to_internal_name"): {"type": "Select", "runAfter": {n("columns"): ["Succeeded"]}, "inputs": {"from": f"@body('{n('columns')}')?['value']", "select": "@concat('\"',item()?['Title'],'\":\"',item()?['InternalName'],'\"')"}},
+        n("map"): {"type": "Compose", "runAfter": {n("title_to_internal_name"): ["Succeeded"]}, "inputs": f"@json(concat('{{',join(body('{n('title_to_internal_name')}'),','),'}}'))"},
+        n("items"): sp_get(f"_api/web/lists/getbytitle('{JOBS}')/items?$top=5000", {n("map"): ["Succeeded"]}),
+        n("find_job"): {"type": "Query", "runAfter": {n("items"): ["Succeeded"]}, "inputs": {"from": f"@body('{n('items')}')?['value']",
+            "where": f"@equals(float(coalesce(item()?[coalesce({jm}?['Pipeline ID'],'__none__')],0)),float({row}?['ID']))"}},
+        **fields,
+        n("if_list_is_ready"): {"type": "If", "runAfter": {last: ["Succeeded"]}, "expression": {"equals": [f"@empty({jm}?['Pipeline ID'])", False]},
+            "actions": {n("if_job_exists"): save},
+            "else": {"actions": {n("no_id_column_alert"): teams(f"<p><b>Mediawise Jobs was not updated for @{{{row}?['Title']}}.</b> The list has no Pipeline ID column.</p>", {})}}},
+    }
+    return {
+        prefix: {"type": "Scope", "runAfter": after, "actions": inner},
+        n("failed_alert"): teams(f"<p><b>Mediawise Jobs was not updated for @{{{row}?['Title']}}.</b> Add or fix that job row by hand. Everything else in this flow carries on as normal.</p>", {prefix: ["Failed", "TimedOut"]}),
+    }
 
 
 # ---------------- Xero flows (F4, F7, F8): only with --xero ----------------

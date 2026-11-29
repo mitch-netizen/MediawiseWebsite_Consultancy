@@ -57,6 +57,9 @@ if REVIEW:
     assert REVIEW.startswith("https://"), "REVIEW must be a full https link"
 SMS_APIS = [SMS_API] if SMS_API else []
 TZ = "E. Australia Standard Time"
+def local_date(days=0):
+    """Expression for a yyyy-MM-dd date counted from today in Brisbane. utcNow() alone is a day behind before 10am."""
+    return f"formatDateTime(addDays(convertFromUtc(utcNow(),'{TZ}'),{days}),'yyyy-MM-dd')"
 M = "outputs('Column_map')"
 
 def col(item, title):
@@ -186,7 +189,7 @@ f1_pairs = [
     ("Campaign", f"coalesce({g('q10_textbox8')},'')"),
     ("Biggest time drain", TD),
     ("Stage", "'Contacted'"),
-    ("Next action date", f"formatDateTime(addDays(convertFromUtc(utcNow(),'{TZ}'),1),'yyyy-MM-dd')"),
+    ("Next action date", local_date(1)),
     ("Notes", f"concat('Ad: ',coalesce({g('q11_textbox9')},''),'. Note: ',coalesce({g('q8_textarea6')},''))"),
 ]
 expected = [t for t, _ in f1_pairs if t not in ("Title", "Business name")]
@@ -238,7 +241,7 @@ cases = {}
 for d, (subj, body) in f2_emails.items():
     acts = {"Send_day_" + d: email(f"@{{{col(I,'Email')}}}", subj, body, {})}
     if d == "7":
-        acts.update(sp_update_safe("Nurture", f"{I}?['ID']", [("Stage", "'Nurture'"), ("Next action date", "formatDateTime(addDays(utcNow(),30),'yyyy-MM-dd')")], {"Send_day_7": ["Succeeded"]}))
+        acts.update(sp_update_safe("Nurture", f"{I}?['ID']", [("Stage", "'Nurture'"), ("Next action date", local_date(30))], {"Send_day_7": ["Succeeded"]}))
     if d == "3":
         acts.update(sms_actions("Day3_sms", col(I, "Mobile"),
             f"@{{concat('Hi ',{first},', Mitch from Mediawise Solutions here. Still keen to help with the admin eating your week. Book a quick chat: {BOOK} {SMS_STOP}')}}",
@@ -262,7 +265,7 @@ lead_first = f"first(split(coalesce({L3}?[coalesce({M}?['Contact name'],'__none_
 f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead": ["Succeeded"]},
     "expression": {"greater": ["@length(body('Find_matching_lead'))", 0]},
     "actions": {
-        **sp_update_safe("Booked", f"{L3}?['ID']", [("Stage", "'Discovery booked'"), ("Discovery date", f"concat({T}?['start'],'Z')"), ("Next action date", f"formatDateTime({T}?['start'],'yyyy-MM-dd')")], {}),
+        **sp_update_safe("Booked", f"{L3}?['ID']", [("Stage", "'Discovery booked'"), ("Discovery date", f"concat({T}?['start'],'Z')"), ("Next action date", f"formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'yyyy-MM-dd')")], {}),
         "Send_prep_email": email(f"@{{{L3}?[coalesce({M}?['Email'],'__none__')]}}", "Before our chat",
             f"<p>Hi @{{{lead_first}}},</p><p>Looking forward to our chat on @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')}} at @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')}}.</p><p>If you've got a minute beforehand, have a think about these three. No need to write anything down:</p><ol><li>What's the one job that eats the most hours in your week?</li><li>Roughly how many enquiries or jobs come through in a normal week?</li><li>Which systems do you run on now, for example Microsoft 365, Xero or a job system?</li></ol><p>That's it. See you then.</p>{SIG}",
             {"Booked_save": ["Succeeded", "Failed"]}),
@@ -381,7 +384,7 @@ notes6 = (f"concat(coalesce({MATCH}?[coalesce({M}?['Notes'],'__none__')],''),if(
           f"'Onboarding received ',formatDateTime(convertFromUtc(utcNow(),'{TZ}'),'d MMM'),'. Alerts to: ',coalesce({ALERTS},''),'. Hours: ',coalesce({HOURS},''),"
           f"'. Reply expected: ',coalesce({REPLY},''),'. Systems: ',{STR(SYSNAMES)},'. Kickoff wanted: ',{KO_TEXT},'. Folder: ',{FOLDER_URL})")
 pairs6 = [("Stage", "'Onboarding'"), ("Kickoff date", f"if(empty({KO_DATE}),null,{KO_DATE})"), ("Baseline", f"coalesce({NUMS},'')"),
-          ("Next action date", f"formatDateTime(addDays(utcNow(),if(outputs('Access_gaps'),3,1)),'yyyy-MM-dd')"), ("Client folder", FOLDER_URL), ("Notes", notes6)]
+          ("Next action date", local_date("if(outputs('Access_gaps'),3,1)")), ("Client folder", FOLDER_URL), ("Notes", notes6)]
 new_pairs6 = [("Title", B6), ("Contact name", f"concat({CN}?['first'],' ',{CN}?['last'])"), ("Email", EM), ("Mobile", f"{PH}?['full']")] + pairs6
 upd_acts, upd_last, upd_body = safe_fields("Onboard", pairs6, {})
 new_acts, new_last, new_body = safe_fields("NewClient", new_pairs6, {})
@@ -431,7 +434,7 @@ R = "items('For_each_report_due')"
 FN = lambda it: f"if(empty(coalesce({C(it,'Client folder')},'')),{clean(it + '?[' + chr(39) + 'Title' + chr(39) + ']')},decodeUriComponent(last(split({C(it,'Client folder')},'/'))))"
 RN = FN(R)
 rep_name = lambda n: f"concat({n},' 30 Day Results.docx')"
-d_acts, d_last, d_body = safe_fields("Draft", [("Notes", f"concat(coalesce({C(R,'Notes')},''),{NL},'[Report draft created ',{today_local},']')"), ("Next action date", "formatDateTime(addDays(utcNow(),2),'yyyy-MM-dd')")], {"Create_report_draft": ["Succeeded"]})
+d_acts, d_last, d_body = safe_fields("Draft", [("Notes", f"concat(coalesce({C(R,'Notes')},''),{NL},'[Report draft created ',{today_local},']')"), ("Next action date", local_date(2))], {"Create_report_draft": ["Succeeded"]})
 d_acts["Draft_save"] = sp_update(f"{R}?['ID']", d_body, {d_last: ["Succeeded"]})
 f9["For_each_report_due"] = {"type": "Foreach", "foreach": "@body('Due_for_a_report')", "runAfter": {"Get_report_template": ["Succeeded"]}, "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
     "Create_report_draft": sp_create_file(f"@concat('/Documents/Clients/',{RN})", f"@{{{rep_name(RN)}}}", "@body('Get_report_template')", {}),
@@ -454,7 +457,7 @@ body9 = (f"<p>Hi @{{{first9}}},</p><p>It's been 30 days since your new setup wen
          "<p>The full report is attached, with the before and after numbers.</p>"
          f"<p>Software changes, and automations need looking after. If you'd like me to keep an eye on it, the care plan covers monitoring, fixes when a connected app changes, small improvements each month and a report like this one@{{{care}}}. Just reply to this email and I'll set it up.</p>"
          f"{review_html}{SIG}")
-s_acts, s_last, s_body = safe_fields("Sent", [("Notes", f"concat(coalesce({C(S,'Notes')},''),{NL},'[Results report sent ',{today_local},']')"), ("Next action date", "formatDateTime(addDays(utcNow(),7),'yyyy-MM-dd')")], {"Send_without_attachment": ["Succeeded", "Skipped"]})
+s_acts, s_last, s_body = safe_fields("Sent", [("Notes", f"concat(coalesce({C(S,'Notes')},''),{NL},'[Results report sent ',{today_local},']')"), ("Next action date", local_date(7))], {"Send_without_attachment": ["Succeeded", "Skipped"]})
 s_acts["Sent_save"] = sp_update(f"{S}?['ID']", s_body, {s_last: ["Succeeded"]})
 send_with = email(f"@{{{C(S,'Email')}}}", f"Your 30 day results", body9, {"Get_report_file": ["Succeeded"]})
 send_with["inputs"]["parameters"]["emailMessage/Attachments"] = [{"Name": f"@{{{rep_name(SN)}}}", "ContentBytes": "@body('Get_report_file')"}]

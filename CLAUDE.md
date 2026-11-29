@@ -3,7 +3,7 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
-Last updated 28 Nov 2026.
+Last updated 29 Nov 2026.
 
 ## 1. Website (this repo)
 
@@ -166,6 +166,8 @@ How the flows are written:
 - F7 and F8 create or update the Mediawise Jobs row, matched on Pipeline ID (`jobs_upsert` in `build.py`, details in `ops/README.md`). Deposits go through Stripe, so without a Xero "Deposit" invoice the job row first appears at go live.
 - Jotform webhooks arrive as multipart, and `rawRequest` keys come doubled (`q2_q2_textbox0`). The `G()` and `g()` helpers coalesce all key variants.
 - Never use `createArray()` with no arguments. Use `json('[]')`.
+- Dates written to lists come from `local_date()` (Brisbane). Plain `utcNow()` dates are a day early before 10am.
+- F4 and F8 run one at a time (trigger concurrency 1), so a slow run can't create a second quote or invoice.
 - Flow emails are sent from the shared mailbox `notifications@mediawisesolutions.au` with Reply To set to Mitch (`SENDER` in `build.py`, 29 Nov). F7 sends no email. Test data must only ever use mitch@mediawisesolutions.au as the recipient.
 
 Deploying an updated flow:
@@ -205,8 +207,9 @@ Deploying an updated flow:
 - [ ] **F5**: decisions 1 (Stripe deposits) and 5 (Offer interest column exists) are settled. Still open: a real Jotform Sign completion email (none in the inbox yet), client folder template (default: none, F6 keeps making folders), Planner or task list in Teams (default: Teams).
 - [ ] **SMS steps in F1 and F2** need a ClickSend or Twilio connector.
 - [ ] **29 Nov end to end test (in progress).** Landing pages and F1 passed (rows TEST Campaign LinkedIn, Google, Offer01; pipeline ids 5 to 7; recipients mitch@mediawisesolutions.au only). F7 on and runs. F4: first Xero contact lookup hung for 9 minutes with nothing written; run cancelled and F4 switched off. Rebuilt F4 and F8 have retries off so the error shows. Waiting on Mitch to import F1, F2, F3, F4, F6, F8, F9, F10.
+- [ ] **URGENT, booking page broken (found 29 Nov).** The Bookings with me link used by the site, the campaign page, the Jotform thank you screen and flow emails says "No public meetings are available", and https://outlook.office.com/bookwithme/me says Mitch has no access to Bookings with me. Campaign starts 30 Nov.
 - [ ] **Booking gap.** Someone who books a chat without sending the form gets no pipeline row or prep email (F3 only matches existing rows).
 - [ ] **Deploy the campaign tag fix** (on `redesign`, not live): tags were lost when an ad landed on a page without the form. Needs Mitch's OK to push `website-rebuild`.
-- [ ] Local `npm run build` fails type check on the untracked `_backup_2026-11-27/` folder.
+- [x] Local `npm run build` works again: `_backup_*` is excluded in `tsconfig.json` (29 Nov).
 - [x] **Ops portal** lists, views, seed tasks, Mediawise Ops page and Teams tab (28 Nov). Open items for Mitch now live in Mediawise Tasks.
 - [ ] **Schedule the three agents.**

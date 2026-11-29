@@ -13,6 +13,8 @@
 # =====================================================================================================
 
 XERO_API = "https://api.xero.com/api.xro/2.0"
+# A slow run must finish before the next starts, or both would create the same quote or invoice.
+ONE_AT_A_TIME = {"runtimeConfiguration": {"concurrency": {"runs": 1}}}
 QUOTE_STATUS = "DRAFT"   # DRAFT: Mitch checks the quote in Xero first. Use "SENT" only once happy with it.
 
 
@@ -87,14 +89,14 @@ quote_body = {"Quotes": [{
                    "UnitAmount": f"@float({C(P, 'Proposal value ex GST')})", "TaxType": "OUTPUT", **acct}]}]}
 q_marker = (f"concat(coalesce({C(P, 'Notes')},''),{NL},'[Xero quote created ',{today_local},' ',"
             f"coalesce({xj('Create_quote')}?['Quotes']?[0]?['QuoteNumber'],'no number'),']')")
-qs_acts, qs_last, qs_body = safe_fields("Quote", [("Agreement status", "'Sent'"), ("Next action date", "formatDateTime(addDays(utcNow(),2),'yyyy-MM-dd')"), ("Notes", q_marker)], {"Create_quote": ["Succeeded"]})
+qs_acts, qs_last, qs_body = safe_fields("Quote", [("Agreement status", "'Sent'"), ("Next action date", local_date(2)), ("Notes", q_marker)], {"Create_quote": ["Succeeded"]})
 qs_acts["Quote_save"] = sp_update(f"{P}?['ID']", qs_body, {qs_last: ["Succeeded"]})
 f4["For_each_quote_to_make"] = {"type": "Foreach", "foreach": "@body('Quotes_to_make')", "runAfter": {"Quotes_to_make": ["Succeeded"]},
     "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
     **xero_contact_actions("Q", f"{P}?['Title']", C(P, "Email"), {}),
     "Quote_body": {"type": "Compose", "runAfter": {"Q_if_new_contact": ["Succeeded"]}, "inputs": quote_body},
     "Create_quote": xr("POST", "/Quotes", "@string(outputs('Quote_body'))", {"Quote_body": ["Succeeded"]}),
-    "Quote_failed_alert": teams(f"<p><b>Xero quote failed for @{{{P}?['Title']}}.</b> Check the proposal value and the Xero connection. The flow tries again in 15 minutes.</p>", {"Create_quote": ["Failed"]}),
+    "Quote_failed_alert": teams(f"<p><b>No Xero quote was made for @{{{P}?['Title']}}.</b> The contact lookup or the quote failed. Check the run history, the proposal value and the Xero connection. The flow tries again on its next run.</p>", {"Create_quote": ["Failed", "TimedOut", "Skipped"]}),
     **qs_acts,
     "Quote_done_alert": teams(f"<p><b>Xero quote ({QUOTE_STATUS}) created for @{{{P}?['Title']}}.</b></p><p>Check it in Xero, then send the agreement from Jotform Sign. Follow ups go out on day 2 and day 5 until Agreement status is Signed.</p>", {"Quote_save": ["Succeeded"]}),
 }}
@@ -104,7 +106,7 @@ def followup(n, days_min, subj, body):
     """Daytime email to a client who has a quote but has not signed. Marked in Notes so it only sends once."""
     F = f"items('For_each_followup_{n}')"
     qd = lambda it: f"substring(coalesce({C(it, 'Notes')},''),add(indexOf(coalesce({C(it, 'Notes')},''),'[Xero quote created '),20),10)"
-    age = lambda it: f"div(sub(ticks(utcNow()),ticks({qd(it)})),864000000000)"
+    age = lambda it: f"div(sub(ticks(startOfDay(convertFromUtc(utcNow(),'{TZ}'))),ticks({qd(it)})),864000000000)"
     hour = f"int(formatDateTime(convertFromUtc(utcNow(),'{TZ}'),'HH'))"
     prev = {"For_each_quote_to_make": ["Succeeded", "Failed", "Skipped"]} if n == 1 else {"For_each_followup_1": ["Succeeded", "Failed", "Skipped"]}
     due = {"type": "Query", "runAfter": prev, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
@@ -123,7 +125,7 @@ def followup(n, days_min, subj, body):
 f4.update(followup(1, 2, "Your Mediawise proposal", f"<p>Hi FIRST,</p><p>Just checking you got the proposal and agreement. Happy to talk through any of it, or reply with questions and I will get back to you the same day.</p>{SIG}"))
 f4.update(followup(2, 5, "Still keen to help", f"<p>Hi FIRST,</p><p>Last nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, the agreement is ready to sign and I can start as soon as the deposit lands.</p>{SIG}"))
 package("xero/F4_Mediawise_Proposal_sent.zip", "F4 Mediawise Proposal sent", "NEEDS XERO: creates the Xero quote when Stage is Proposal sent, then day 2 and day 5 follow ups",
-        {"Recurrence": {"type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, OL, XR])
+        {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, OL, XR])
 
 # ---------------- F7 Payment received ----------------
 # Reads PAID sales invoices from Xero and matches the pipeline row by contact name = Title.
@@ -176,8 +178,8 @@ inv_body = {"Invoices": [{"Type": "ACCREC", "Contact": {"ContactID": "@variables
     "LineItems": [{"Description": f"@concat('Final payment, Mediawise Solutions setup for ',{G8}?['Title'])", "Quantity": 1, "UnitAmount": "@" + final_amt, "TaxType": "OUTPUT", **acct}]}]}
 inv_id = f"{xj('Create_final_invoice')}?['Invoices']?[0]?['InvoiceID']"
 g_acts, g_last, g_body = safe_fields("GoLive", [
-    ("Go live date", f"coalesce({C(G8, 'Go live date')},formatDateTime(utcNow(),'yyyy-MM-dd'))"),
-    ("Next action date", "formatDateTime(addDays(utcNow(),30),'yyyy-MM-dd')"),
+    ("Go live date", f"coalesce({C(G8, 'Go live date')},{local_date(0)})"),
+    ("Next action date", local_date(30)),
     ("Notes", f"concat(coalesce({C(G8, 'Notes')},''),{NL},'[Go live processed ',{today_local},']')")], {"Email_how_to": ["Succeeded", "Failed"]})
 g_acts["GoLive_save"] = sp_update(f"{G8}?['ID']", g_body, {g_last: ["Succeeded"]})
 howto = f"<p>Here is your how to guide: <a href=\"{HOWTO_URL}\">open the guide</a>.</p>" if HOWTO_URL else ""
@@ -186,7 +188,7 @@ f8["For_each_go_live"] = {"type": "Foreach", "foreach": "@body('Go_lives_to_proc
     **xero_contact_actions("G", f"{G8}?['Title']", C(G8, "Email"), {}),
     "Invoice_body": {"type": "Compose", "runAfter": {"G_if_new_contact": ["Succeeded"]}, "inputs": inv_body},
     "Create_final_invoice": xr("POST", "/Invoices", "@string(outputs('Invoice_body'))", {"Invoice_body": ["Succeeded"]}),
-    "Invoice_failed_alert": teams(f"<p><b>Final invoice failed in Xero for @{{{G8}?['Title']}}.</b> Nothing was sent to the client. The flow tries again in 15 minutes.</p>", {"Create_final_invoice": ["Failed"]}),
+    "Invoice_failed_alert": teams(f"<p><b>No final invoice was confirmed for @{{{G8}?['Title']}}.</b> The contact lookup or the invoice failed. Check Xero for an invoice before the next run, as the flow tries again. Nothing was emailed to the client.</p>", {"Create_final_invoice": ["Failed", "TimedOut", "Skipped"]}),
     "Email_invoice_from_Xero": xr("POST", f"@concat('/Invoices/',{inv_id},'/Email')", None, {"Create_final_invoice": ["Succeeded"]}),
     "Email_how_to": email(f"@{{{C(G8, 'Email')}}}", "You are live",
         f"<p>Hi @{{first(split(coalesce({C(G8, 'Contact name')},'there'),' '))}},</p><p>Your new setup is now live. Your final invoice is on its way from Xero in a separate email.</p>{howto}"
@@ -196,4 +198,4 @@ f8["For_each_go_live"] = {"type": "Foreach", "foreach": "@body('Go_lives_to_proc
     "Go_live_alert": teams(f"<p><b>Go live processed: @{{{G8}?['Title']}}.</b> Final invoice created in Xero (@{{{final_amt}}} ex GST), client emailed, 30 day report set.</p>", {"GoLive_save": ["Succeeded"]}),
 }}
 package("xero/F8_Mediawise_Go_live.zip", "F8 Mediawise Go live", "NEEDS XERO: when Stage is Live, create and send the final Xero invoice, email the client, set the 30 day follow up, update Mediawise Jobs",
-        {"Recurrence": {"type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f8, [SP, TM, OL, XR])
+        {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f8, [SP, TM, OL, XR])

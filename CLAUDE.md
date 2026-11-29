@@ -56,6 +56,7 @@ Monthly subscriptions, `tax_behavior: exclusive`, GST added at checkout, busines
 ### Decisions (26 Nov)
 
 - Campaign: 30 day run from 30 Nov, $1,500 ad budget, leading with offer 03 then 01. Landing page is `/get-paid-faster-chat/` (noindex, chat first, no deposit button above the fold). UTM tags (`utm_source`, `utm_campaign`, `utm_content`) pass into the Jotform hidden fields via `app/components/EnquiryForm.tsx`; the fields map to Source, Campaign and the Ad note in the pipeline. Naming rules: lowercase, underscores, source = channel and medium (for example `linkedin_dm`, `google_cpc`).
+- 29 Nov: the campaign line above is a decision only. No ads are known to be booked or running, so don't say they are starting. Draft plan awaiting Mitch's approval (proposes Meta, two bursts from 7 Dec): https://claude.ai/artifact/S1yumQz5tLkyHtYSDbZ5Hw
 - Final payment (50% at go live) is a Xero invoice from F8, with F7 ticking it paid. Deposits stay on Stripe.
 - Referral partners (accountants and bookkeepers): 10% of the setup price on a sold build. Draft terms before using.
 - SMS: Mitch is setting up the connector this week. Site wording keeps "email and SMS" until then.

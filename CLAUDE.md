@@ -3,6 +3,8 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
+Canva rule (Mitch, 29 Nov): whenever you build a design in Canva, build everything as individual editable elements. All text is real text boxes, all shapes are real shapes, logos and photo slots are separate image elements. Never place a flattened image of a finished design, or of text or shapes, onto the page.
+
 Last updated 28 Nov 2026.
 
 ## 1. Website (this repo)

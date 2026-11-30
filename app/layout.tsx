@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
+import Analytics from "./components/Analytics";
 import { SITE_URL, EMAIL, ABN, offers, LINKEDIN_URL, GOOGLE_PROFILE_URL } from "./lib/content";
 import { OG_IMAGE } from "./lib/seo";
 
@@ -123,6 +124,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <Analytics />
       </body>
     </html>
   );

@@ -1,8 +1,22 @@
+"use client";
 import Link from "next/link";
 import Image from "next/image";
-import { ABN, EMAIL, PHONE, PHONE_HREF, LINKEDIN_URL, GOOGLE_PROFILE_URL, areas } from "../lib/content";
+import { usePathname } from "next/navigation";
+import { ABN, EMAIL, LANDING_PATHS, PHONE, PHONE_HREF, LINKEDIN_URL, GOOGLE_PROFILE_URL, areas } from "../lib/content";
 
 export default function Footer() {
+  const pathname = usePathname() || "";
+  if (LANDING_PATHS.some((p) => pathname.startsWith(p))) {
+    return (
+      <footer className="site-footer">
+        <div className="container">
+          <div className="footer-base" style={{ marginTop: 0, paddingTop: 0, border: 0 }}>
+            © {new Date().getFullYear()} Mediawise Solutions. ABN {ABN}. All prices exclude GST. <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link>
+          </div>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="site-footer">
       <div className="container">
@@ -37,7 +51,8 @@ export default function Footer() {
           </div>
         </div>
         <div className="footer-base">
-          © {new Date().getFullYear()} Mediawise Solutions. ABN {ABN}. All prices exclude GST.
+          © {new Date().getFullYear()} Mediawise Solutions. ABN {ABN}. All prices exclude GST.{" "}
+          <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link>
         </div>
       </div>
     </footer>

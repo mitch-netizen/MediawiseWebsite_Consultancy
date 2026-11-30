@@ -2,7 +2,7 @@ export const LINKEDIN_URL = "https://www.linkedin.com/company/mediawise-solution
 export const GOOGLE_PROFILE_URL = "https://maps.app.goo.gl/Hyzm9KtwaJgj87Lw8?g_st=ac";
 export const SITE_URL = "https://mediawisesolutions.au";
 export const BOOKING_URL =
-  "https://outlook.office.com/bookwithme/user/4a69841c8fbc4250b52e5adc7d888f46@mediawisesolutions.au?anonymous";
+  "https://bookings.cloud.microsoft/book/MediawiseSolutions1@mediawisesolutions.au/";
 export const ENQUIRY_FORM_URL = "https://form.jotform.com/263265831275057";
 export const EMAIL = "mitch@mediawisesolutions.au";
 export const PHONE = "0409 265 711";

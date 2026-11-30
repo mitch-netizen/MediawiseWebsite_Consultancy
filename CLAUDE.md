@@ -3,7 +3,7 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
-Last updated 29 Nov 2026.
+Last updated 1 Dec 2026.
 
 ## 1. Website (this repo)
 
@@ -208,7 +208,8 @@ Deploying an updated flow:
 - [ ] **F5**: decisions 1 (Stripe deposits) and 5 (Offer interest column exists) are settled. Still open: a real Jotform Sign completion email (none in the inbox yet), client folder template (default: none, F6 keeps making folders), Planner or task list in Teams (default: Teams).
 - [ ] **SMS steps in F1 and F2** need a ClickSend or Twilio connector.
 - [ ] **29 Nov end to end test (in progress).** Landing pages and F1 passed (rows TEST Campaign LinkedIn, Google, Offer01; pipeline ids 5 to 7; recipients mitch@mediawisesolutions.au only). F7 on and runs. F4: first Xero contact lookup hung for 9 minutes with nothing written; run cancelled and F4 switched off. Rebuilt F4 and F8 have retries off so the error shows. A second run on the old version also hung (cancelled, F4 off, no Xero contact made). Waiting on Mitch to import F1, F2, F3, F4, F6, F9, F10 (newest build). Import F8 only after F4 works.
-- [ ] **URGENT, booking page broken (found 29 Nov).** The Bookings with me link used by the site, the campaign page, the Jotform thank you screen and flow emails says "No public meetings are available", and https://outlook.office.com/bookwithme/me says Mitch has no access to Bookings with me. Campaign starts 30 Nov.
+- [x] **Booking page (1 Dec).** New Microsoft Bookings (shared) page, set up with Mitch: https://bookings.cloud.microsoft/book/MediawiseSolutions1@mediawisesolutions.au/ . Customised 1 Dec at Mitch's request: Brisbane time zone, Mon to Fri 9 to 5, 12 hours notice, 28 days ahead (F3 times out past 30), 10 minute gap, meeting invite to customer, staff choice off, phone and Business name compulsory, "most time" question optional, address off, confirmation and 1 day reminder wording, navy #223447, phone and website shown, staff name spelt Harris. After changing the time zone, the opening hours had to be saved again before times showed correctly.
+- [ ] **Switch to the new booking link.** Changed in `app/lib/content.ts` and `ops/flows/build.py` on `redesign` (1 Dec). Still to do: push `website-rebuild` (needs Mitch's OK), import the rebuilt F2 zip, change the Jotform thank you screen link, make a test booking to prove F3 matches it, then retire the old Bookings with me meeting type. 25 and 28 Dec are still bookable.
 - [ ] **Booking gap.** Someone who books a chat without sending the form gets no pipeline row or prep email (F3 only matches existing rows).
 - [ ] **Deploy the campaign tag fix** (on `redesign`, not live): tags were lost when an ad landed on a page without the form. Needs Mitch's OK to push `website-rebuild`.
 - [x] Local `npm run build` works again: `_backup_*` is excluded in `tsconfig.json` (29 Nov).

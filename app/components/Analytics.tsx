@@ -1,6 +1,7 @@
 "use client";
 import Script from "next/script";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { GA_MEASUREMENT_ID, ADS_ID, META_PIXEL_ID, BOOKING_URL } from "../lib/content";
 import { track, type MwEvent } from "../lib/track";
 import { readUtm } from "../lib/utm";
@@ -15,6 +16,14 @@ function classify(href: string): MwEvent | null {
 }
 
 export default function Analytics() {
+  const pathname = usePathname();
+  const first = useRef(true);
+  // The pixel snippet sends PageView for the first load; later route changes need it sent by hand.
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    window.fbq?.("track", "PageView");
+  }, [pathname]);
+
   useEffect(() => {
     readUtm(); // keep campaign tags from whichever page the visitor lands on
     const onClick = (e: MouseEvent) => {

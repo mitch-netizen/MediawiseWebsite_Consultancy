@@ -359,3 +359,7 @@ td a { color: var(--teal-ink); font-weight: 600; }
 /* The enquiry form's thank you page, when shown inside the form frame */
 .in-frame .site-header, .in-frame .site-footer, .in-frame .skip-link { display: none; }
 .in-frame .thanks { padding: 32px 0; }
+
+/* Booking page */
+.book-embed { display: block; width: 100%; height: 960px; border: 0; background: var(--white); border-radius: 6px; }
+@media (max-width: 640px) { .book-embed { height: 1100px; } }

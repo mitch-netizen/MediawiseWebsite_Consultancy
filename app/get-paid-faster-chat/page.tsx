@@ -1,5 +1,6 @@
+import Link from "next/link";
 import type { Metadata } from "next";
-import { offers, offerPayments, aud, BOOKING_URL, EMAIL, PHONE, PHONE_HREF } from "../lib/content";
+import { offers, offerPayments, aud, EMAIL, PHONE, PHONE_HREF } from "../lib/content";
 import { pageMeta } from "../lib/seo";
 import EnquiryForm from "../components/EnquiryForm";
 
@@ -30,7 +31,7 @@ export default function GetPaidFasterChat() {
           <p className="lead" style={{ marginTop: 24 }}>Your accounting system does the follow ups, politely and on time. Fixed price. Live in about {o.weeks} weeks.</p>
           <p className="serif">{aud(o.price)} + GST</p>
           <div className="btn-row">
-            <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a 20 minute chat<span className="sr-only"> (opens in a new tab)</span></a>
+            <Link className="btn btn-primary" href="/book">Book a 20 minute chat</Link>
             <a className="btn btn-ghost" href="#details">Or send me a few details</a>
           </div>
           <p className="muted small" style={{ marginTop: 16 }}>Straight talk, no pitch deck. I tell you whether I can help.</p>
@@ -126,7 +127,7 @@ export default function GetPaidFasterChat() {
             <h2>Not sure it fits? Ask me.</h2>
             <p className="muted" style={{ marginTop: 12, marginBottom: 0 }}>20 minutes, no slides, no hard sell. I&apos;ll tell you straight whether I can help.</p>
           </div>
-          <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a 20 minute chat<span className="sr-only"> (opens in a new tab)</span></a>
+          <Link className="btn btn-primary" href="/book">Book a 20 minute chat</Link>
         </div>
       </section>
     </>

@@ -70,7 +70,8 @@ Use a test business name that starts with TEST so the rows are easy to tidy afte
 **F3 Discovery booked**
 - Book a discovery call from the booking page using the lead's email. Row moves to Discovery booked with the date, prep email arrives, Teams reminder arrives 30 minutes before.
 - A booking over 30 days away will make the flow time out waiting. Rebook closer in.
-- A calendar event with no matching lead does nothing.
+- A calendar event with no matching lead does nothing (no row, no GA4 event). Someone who books without ever sending the enquiry form is not picked up yet.
+- GA4 booking event: after importing F3, open the "Send booking to GA4" step and replace `PASTE_GA4_API_SECRET` in the address with the Measurement Protocol API secret (GA4 Admin > Data streams > Measurement Protocol API secrets). Never commit the secret. After a test booking, `booking_confirmed` shows in GA4 Realtime within a minute. Mark it as a key event in GA4 Admin > Events.
 
 **F6 Onboarding received** (needs the webhook above)
 - Submit the onboarding form. Client folder and `Onboarding answers.html` appear in `Documents/Clients/<Business>`. Row moves to Onboarding with kickoff date and baseline.

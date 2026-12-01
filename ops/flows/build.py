@@ -41,7 +41,11 @@ os.makedirs(OUT, exist_ok=True)
 SITE = "https://mediawisesolutions667-my.sharepoint.com/personal/mitch_mediawisesolutions_au"
 LIST = "Mediawise Pipeline"
 ME = "mitch@mediawisesolutions.au"
-BOOK = "https://outlook.office.com/bookwithme/user/4a69841c8fbc4250b52e5adc7d888f46@mediawisesolutions.au?anonymous"
+BOOK = "https://bookings.cloud.microsoft/book/MediawiseSolutions1@mediawisesolutions.au/"  # same page the website embeds
+# F3 tells GA4 when a lead books (Measurement Protocol). The API secret is NOT stored here: after importing F3, open the
+# "Send booking to GA4" step and replace PASTE_GA4_API_SECRET in the address. GA4 Admin > Data streams > Measurement Protocol API secrets.
+GA4_ID = "G-JBQ6Q31VRW"
+GA4_URL = f"https://www.google-analytics.com/mp/collect?measurement_id={GA4_ID}&api_secret=PASTE_GA4_API_SECRET"
 SP, TM, OL = "shared_sharepointonline", "shared_teams", "shared_office365"
 XR, TW, CS = "shared_xeroaccountingmagnet", "shared_twilio", "shared_clicksendsms"
 NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Accounting - Magnetism", TW: "Twilio", CS: "ClickSend SMS"}
@@ -248,6 +252,11 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
     "expression": {"greater": ["@length(body('Find_matching_lead'))", 0]},
     "actions": {
         **sp_update_safe("Booked", f"{L3}?['ID']", [("Stage", "'Discovery booked'"), ("Discovery date", f"concat({T}?['start'],'Z')"), ("Next action date", f"formatDateTime({T}?['start'],'yyyy-MM-dd')")], {}),
+        "Send_booking_to_GA4": {"type": "Http", "runAfter": {"Booked_save": ["Succeeded", "Failed"]}, "inputs": {"method": "POST", "uri": GA4_URL, "headers": {"Content-Type": "application/json"},
+            "body": {"client_id": "@{concat('mws.',guid())}", "events": [{"name": "booking_confirmed", "params": {
+                "utm_source": f"@{{coalesce({L3}?[coalesce({M}?['Source'],'__none__')],'unknown')}}",
+                "utm_campaign": f"@{{coalesce({L3}?[coalesce({M}?['Campaign'],'__none__')],'unknown')}}",
+                "engagement_time_msec": 1}}]}}},
         "Send_prep_email": email(f"@{{{L3}?[coalesce({M}?['Email'],'__none__')]}}", "Before our chat",
             f"<p>Hi @{{{lead_first}}},</p><p>Looking forward to our chat on @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')}} at @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')}}.</p><p>If you've got a minute beforehand, have a think about these three. No need to write anything down:</p><ol><li>What's the one job that eats the most hours in your week?</li><li>Roughly how many enquiries or jobs come through in a normal week?</li><li>Which systems do you run on now, for example Microsoft 365, Xero or a job system?</li></ol><p>That's it. See you then.</p>{SIG}",
             {"Booked_save": ["Succeeded", "Failed"]}),

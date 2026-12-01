@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BOOKING_URL, LANDING_PATHS, PHONE, PHONE_HREF, areas } from "../lib/content";
+import { LANDING_PATHS, PHONE, PHONE_HREF, areas } from "../lib/content";
 
 const serviceLinks = [
   ...areas.map((a) => ({ href: `/services/${a.slug}`, label: a.name, note: a.stages, tone: a.tone })),
@@ -41,7 +41,7 @@ export default function Header() {
           <span className="brand"><Image src="/logo-horizontal-dark.png" alt="Mediawise Solutions" width={390} height={181} priority /></span>
           <div className="lp-actions">
             <a className="lp-phone" href={PHONE_HREF}>Call {PHONE}</a>
-            <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a 20 minute chat<span className="sr-only"> (opens in a new tab)</span></a>
+            <Link className="btn btn-primary" href="/book">Book a 20 minute chat</Link>
           </div>
         </div>
       </header>
@@ -71,7 +71,7 @@ export default function Header() {
           {links.map((l) => (
             <Link key={l.href} href={l.href}>{l.label}</Link>
           ))}
-          <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a call<span className="sr-only"> (opens in a new tab)</span></a>
+          <Link className="btn btn-primary" href="/book">Book a call</Link>
         </nav>
         <button className="menu-toggle" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
           {open ? "Close" : "Menu"}
@@ -84,7 +84,7 @@ export default function Header() {
         {[...mobileExtra, ...links].map((l) => (
           <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</Link>
         ))}
-        <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a 20 minute chat<span className="sr-only"> (opens in a new tab)</span></a>
+        <Link href="/book" onClick={() => setOpen(false)}>Book a 20 minute chat</Link>
       </nav>
     </header>
   );

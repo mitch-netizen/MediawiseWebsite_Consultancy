@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import { pageMeta } from "../lib/seo";
+import { ABN, EMAIL } from "../lib/content";
+
+export const metadata: Metadata = pageMeta("/privacy", "Privacy Policy", "How Mediawise Solutions collects, uses and protects personal information from enquiries, bookings and clients.");
+
+export default function Privacy() {
+  return (
+    <section className="section">
+      <div className="container legal">
+        <span className="eyebrow">Legal</span>
+        <h1>Privacy policy</h1>
+        <p className="muted">Last updated 30 November 2026.</p>
+        <p>
+          Mediawise Solutions (ABN {ABN}) is run by Mitch Harris, a sole trader based in Central Queensland. This page explains what personal information I collect, why, and what you can do about it. I handle personal information in line with the Australian Privacy Principles.
+        </p>
+
+        <h2>What I collect</h2>
+        <ul>
+          <li><strong>Enquiries.</strong> When you use the enquiry form: your name, business name, email, mobile, industry, what is costing you the most time, and which offer you are interested in.</li>
+          <li><strong>Bookings.</strong> When you book a 20 minute chat: your name, email and any details you add, held in Microsoft Outlook Bookings and my calendar.</li>
+          <li><strong>Clients.</strong> Onboarding answers, agreements, invoices and payment records, and the access I need to the business systems I build in.</li>
+          <li><strong>Website use.</strong> Pages visited, device and browser type, and how you reached the site, including campaign tags in the link you clicked (for example, which ad). This uses cookies and similar technology from analytics and advertising providers such as Google and Meta, where those are switched on.</li>
+        </ul>
+
+        <h2>Why I collect it</h2>
+        <ul>
+          <li>To reply to you, book and prepare for a chat, and quote for work.</li>
+          <li>To deliver, invoice and support the work.</li>
+          <li>To follow up on an enquiry you made, and to tell past clients about relevant services. Every marketing email has an unsubscribe option, and you can also just ask me to stop.</li>
+          <li>To understand which pages and ads bring in genuine enquiries, so I can spend less on the ones that do not.</li>
+          <li>To meet legal, tax and record keeping duties.</li>
+        </ul>
+
+        <h2>Who sees it</h2>
+        <p>I do not sell personal information. It is held and processed by the service providers I use to run the business, who may store it outside Australia, including in the United States:</p>
+        <ul>
+          <li>Jotform (enquiry and onboarding forms)</li>
+          <li>Microsoft 365 (email, calendar, Outlook Bookings, Teams, OneDrive and SharePoint lists)</li>
+          <li>Stripe (deposit and care plan payments; I never see your card number)</li>
+          <li>Xero (invoicing and accounts)</li>
+          <li>Cloudflare (website hosting and security)</li>
+          <li>Google and Meta (website analytics and advertising measurement, where used)</li>
+        </ul>
+        <p>I may also disclose information where the law requires it, or with your consent.</p>
+
+        <h2>Cookies and ad measurement</h2>
+        <p>
+          The site may use cookies to measure visits and the results of advertising. You can block or clear cookies in your browser settings, or opt out of Google and Meta ad personalisation in your account settings with those providers. The site still works without them.
+        </p>
+
+        <h2>Keeping it safe, and how long</h2>
+        <p>
+          Information is held in password protected accounts with the providers above. I keep it for as long as I need it to run the business and meet legal duties, including the five years tax law requires for financial records. Enquiries that go nowhere are cleared out periodically.
+        </p>
+
+        <h2>Your rights</h2>
+        <p>
+          You can ask to see the personal information I hold about you, ask me to correct it, or ask me to delete it where I am able to. Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> and I will respond within 30 days. If you are not happy with my response, you can complain to the Office of the Australian Information Commissioner at oaic.gov.au.
+        </p>
+
+        <h2>Changes</h2>
+        <p>If this policy changes, the new version goes on this page with a new date.</p>
+      </div>
+    </section>
+  );
+}

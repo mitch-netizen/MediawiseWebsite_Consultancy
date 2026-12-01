@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BOOKING_URL, areas } from "../lib/content";
+import { BOOKING_URL, LANDING_PATHS, PHONE, PHONE_HREF, areas } from "../lib/content";
 
 const serviceLinks = [
   ...areas.map((a) => ({ href: `/services/${a.slug}`, label: a.name, note: a.stages, tone: a.tone })),
@@ -21,6 +22,8 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const [svc, setSvc] = useState(false);
   const svcRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname() || "";
+  const landing = LANDING_PATHS.some((p) => pathname.startsWith(p));
 
   useEffect(() => {
     const close = (e: MouseEvent) => { if (svcRef.current && !svcRef.current.contains(e.target as Node)) setSvc(false); };
@@ -29,6 +32,21 @@ export default function Header() {
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", esc); };
   }, []);
+
+  if (landing) {
+    // Campaign landing pages: logo (not a link), phone and one button. Nothing else to click.
+    return (
+      <header className="site-header">
+        <div className="container header-inner">
+          <span className="brand"><Image src="/logo-horizontal-dark.png" alt="Mediawise Solutions" width={390} height={181} priority /></span>
+          <div className="lp-actions">
+            <a className="lp-phone" href={PHONE_HREF}>Call {PHONE}</a>
+            <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a 20 minute chat<span className="sr-only"> (opens in a new tab)</span></a>
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="site-header">

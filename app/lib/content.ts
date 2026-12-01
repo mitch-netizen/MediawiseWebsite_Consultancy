@@ -9,6 +9,20 @@ export const PHONE = "0409 265 711";
 export const PHONE_HREF = "tel:+61409265711";
 export const ABN = "27 565 980 600";
 
+// Tracking IDs. Leave blank to switch a tag off. They can also be set at build time in Cloudflare Pages
+// (NEXT_PUBLIC_GA_ID, NEXT_PUBLIC_ADS_ID, NEXT_PUBLIC_ADS_LEAD_LABEL, NEXT_PUBLIC_META_PIXEL_ID).
+// These are public identifiers, not secrets.
+// Google Tag Manager container. When set, GTM owns GA4, Google Ads and Meta (configure them inside GTM) and the
+// IDs below are ignored. The site only pushes events to the data layer. Public identifier, not a secret.
+export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-WRRHTZBX";
+export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID ?? ""; // GA4, looks like G-XXXXXXXXXX
+export const ADS_ID = process.env.NEXT_PUBLIC_ADS_ID ?? ""; // Google Ads, looks like AW-1234567890
+export const ADS_LEAD_LABEL = process.env.NEXT_PUBLIC_ADS_LEAD_LABEL ?? ""; // conversion label for a submitted enquiry
+export const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "";
+
+// Campaign landing pages get a stripped back header and footer (no menu to wander off through).
+export const LANDING_PATHS = ["/get-paid-faster-chat"];
+
 export type Offer = {
   slug: string;
   number: string;

@@ -20,5 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry("/about", 0.8),
     entry("/pricing", 0.7),
     entry("/contact", 0.6),
+    entry("/privacy", 0.3),
+    entry("/terms", 0.3),
   ];
 }

@@ -7,7 +7,7 @@ export function llmsSummary() {
 
 - Founder: Mitch Harris, former General Sales Manager at Southern Cross Austereo (Rockhampton, Gladstone and Emerald), who led a team of 12 and a portfolio of around $7M and took the region to the number one national regional revenue ranking.
 - Based in Central Queensland. In person around Gladstone and Rockhampton, online Australia wide.
-- Contact: ${EMAIL}, ${PHONE}. Book a 20 minute chat at ${SITE_URL}/contact/
+- Contact: ${EMAIL}, ${PHONE}. Book a 20 minute chat at ${SITE_URL}/book/
 - ABN ${ABN}. Founded 2023.
 
 ## Services

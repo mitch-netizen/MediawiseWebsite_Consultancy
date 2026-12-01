@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta } from "../lib/seo";
 import Link from "next/link";
-import { BOOKING_URL, faqs } from "../lib/content";
+import { faqs } from "../lib/content";
 import JsonLd from "../components/JsonLd";
 import CtaBand from "../components/CtaBand";
 
@@ -58,7 +58,7 @@ export default function HowItWorks() {
             ))}
           </ol>
           <div className="btn-row">
-            <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book the 20 minute chat<span className="sr-only"> (opens in a new tab)</span></a>
+            <Link className="btn btn-primary" href="/book">Book the 20 minute chat</Link>
             <Link className="btn btn-ghost" href="/pricing">See pricing</Link>
           </div>
         </div>

@@ -92,7 +92,9 @@ def check_zip(path):
         problems.append(f"{scope}: createArray() with no arguments")
     if re.search(r"field_\d+", text):
         problems.append(f"{scope}: hard coded internal column name (field_N)")
-    if re.search(r"(sig=|sv=20|password|api[_-]?key|secret|prod-\d+\.\w+\.logic\.azure)", text, re.I):
+    # The GA4 address ships with a placeholder that Mitch replaces after import. A real value would still trip this check.
+    checked = text.replace("api_secret=PASTE_GA4_API_SECRET", "")
+    if re.search(r"(sig=|sv=20|password|api[_-]?key|secret|prod-\d+\.\w+\.logic\.azure)", checked, re.I):
         problems.append(f"{scope}: something that looks like a secret or signed URL")
     for s in strings(flow):
         if "@" not in s:

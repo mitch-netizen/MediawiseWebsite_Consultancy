@@ -2,7 +2,7 @@
 import Script from "next/script";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { GTM_ID, GA_MEASUREMENT_ID, ADS_ID, META_PIXEL_ID, BOOKING_URL } from "../lib/content";
+import { GTM_ID, GA_MEASUREMENT_ID, ADS_ID, META_PIXEL_ID } from "../lib/content";
 import { track, type MwEvent } from "../lib/track";
 import { readUtm } from "../lib/utm";
 
@@ -10,7 +10,7 @@ import { readUtm } from "../lib/utm";
 function classify(href: string): MwEvent | null {
   if (href.startsWith("tel:")) return "phone_click";
   if (href.startsWith("mailto:")) return "email_click";
-  if (href.startsWith(BOOKING_URL.split("?")[0])) return "book_call_click";
+  if (/^\/book\/?(\?|#|$)/.test(href)) return "book_call_click"; // any button that leads to the /book page
   if (/^https:\/\/(book|buy)\.stripe\.com\//.test(href)) return "pay_deposit_click";
   return null;
 }

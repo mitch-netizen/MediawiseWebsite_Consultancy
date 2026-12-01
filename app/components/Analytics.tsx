@@ -2,7 +2,7 @@
 import Script from "next/script";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { GA_MEASUREMENT_ID, ADS_ID, META_PIXEL_ID, BOOKING_URL } from "../lib/content";
+import { GTM_ID, GA_MEASUREMENT_ID, ADS_ID, META_PIXEL_ID, BOOKING_URL } from "../lib/content";
 import { track, type MwEvent } from "../lib/track";
 import { readUtm } from "../lib/utm";
 
@@ -21,7 +21,8 @@ export default function Analytics() {
   // The pixel snippet sends PageView for the first load; later route changes need it sent by hand.
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    window.fbq?.("track", "PageView");
+    if (GTM_ID) (window.dataLayer = window.dataLayer || []).push({ event: "route_change", page_path: pathname });
+    else window.fbq?.("track", "PageView");
   }, [pathname]);
 
   useEffect(() => {
@@ -35,6 +36,17 @@ export default function Analytics() {
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
   }, []);
+
+  if (GTM_ID) {
+    return (
+      <>
+        <Script id="gtm-init" strategy="afterInteractive">{`
+window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+var f=document.getElementsByTagName('script')[0],j=document.createElement('script');j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id=${GTM_ID}';f.parentNode.insertBefore(j,f);`}</Script>
+        <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} title="Google Tag Manager" /></noscript>
+      </>
+    );
+  }
 
   const gtagId = GA_MEASUREMENT_ID || ADS_ID;
   return (

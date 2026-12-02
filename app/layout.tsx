@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
-import UtmCapture from "./components/UtmCapture";
+import Analytics from "./components/Analytics";
 import { SITE_URL, EMAIL, ABN, offers, LINKEDIN_URL, GOOGLE_PROFILE_URL } from "./lib/content";
 import { OG_IMAGE } from "./lib/seo";
 
@@ -121,10 +121,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
         <a className="skip-link" href="#main">Skip to content</a>
-        <UtmCapture />
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <Analytics />
       </body>
     </html>
   );

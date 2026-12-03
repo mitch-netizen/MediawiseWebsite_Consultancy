@@ -31,7 +31,7 @@ HOWTO_URL = ""              # F8: link to the client how to guide. Blank leaves 
 
 # Every flow email is sent from this shared mailbox, with replies going to ME. The person who owns the Outlook
 # connection needs "Send as" on it. Leave EMPTY to send from that person's own mailbox instead.
-SENDER = ""   # 3 Dec: the shared mailbox rejected sends ("requested user is invalid"), so flows send from Mitch for now. Put notifications@mediawisesolutions.au back once Send As is granted.
+SENDER = "notifications@mediawisesolutions.au"   # shared mailbox (restored 3 Dec after the user was deleted by mistake). Mitch has Send As; Reply To is Mitch.
 # ===========================================================================================
 
 HERE = os.path.dirname(os.path.abspath(__file__))

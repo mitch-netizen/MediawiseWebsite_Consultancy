@@ -3,7 +3,7 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
-Last updated 3 Dec 2026 (evening).
+Last updated 3 Dec 2026 (night).
 
 ## 1. Website (this repo)
 
@@ -39,10 +39,16 @@ Last updated 3 Dec 2026 (evening).
 - Goal: the whole lead to client process runs without Mitch touching lists or stages. For now Mitch approves every client-facing message. Agents prepare each step and write the draft to the **Mediawise Approvals** list (team site, id 3c93c387-4b6f-4fff-a951-21703a54898f). Mitch sets Status to Approved, Edited or Rejected. Nothing reaches a client otherwise.
 - **F11 "Send approved drafts"** (id e4194434-3c61-4519-aeef-e9e8aba88477, ON, polls every minute): on Approved or Edited it sends the email (Channel Email; SMS raises a Teams alert until a connector exists), sets Status Sent, and logs a row in **Mediawise Feedback**. Rejected logs feedback and sets Declined. Proven 3 Dec with item 1 ("TEST approval flow check", to mitch@mediawisesolutions.au): email arrived, Status Sent, feedback row "Approved unchanged". Gotcha: edits made before the trigger's first poll after enabling are not seen, so edit again.
 - Agents "learn" from the Feedback list plus a playbook they read each run. That is not model retraining.
-- `SENDER` in `ops/flows/build.py` is blank: sending from the shared mailbox notifications@mediawisesolutions.au fails ("requested user is invalid"), so all flows send from Mitch's mailbox. Restore it only after Send As is granted (Exchange admin, needs Mitch's yes).
+- `SENDER` in `ops/flows/build.py` is notifications@mediawisesolutions.au again (see Deleted users incident); flows only use it after re-import.
 - 3 Dec re-imported with Update and switched back ON with the blank sender: F1W, F2, F3, F6W, F7 (with the Yes fix), F9, F10, F11. Deliberately NOT re-imported: F1 and F6 (old Jotform flows, off, retired). Still to import: F4 and F8 (zips in `ops/flows/dist/xero/`); they stay OFF until F4 is retested against the TEST Xero Check row and Mitch OKs the F8 live test. F7's import also needs the Xero Magnetism connection picked.
 - Still to build: agents per step (outreach, discovery prep, proposal, onboarding, go live, results) writing to Approvals; schedule the three agents; Approve buttons and a "Needs approval" view; Approvals on the Mediawise Ops page; F5 Won; discovery call notes (Teams transcript or Copilot recap pulled by a flow into the client record for the proposal agent, plus a recording consent line in the booking confirmation).
 - Test data awaiting Mitch's OK to delete: Approvals item 1 and its Feedback row, pipeline rows 7 and 8, folder `Clients/TEST Onboarding Web`.
+
+### Deleted users incident (3 Dec)
+
+- 3 Dec 7:39am the users MediawiseSolutions1@ and notifications@ were deleted by mistake (thought to be extra licences). Effects: the shared Bookings page showed "Some error occurred" (site and outreach emails link to it) and shared mailbox sends failed.
+- Restored from Deleted users the same night. Both are **unlicensed and cost nothing**. Do NOT delete them: MediawiseSolutions1@ owns the booking page, notifications@ is a shared mailbox (Mitch has Send As and Full Access).
+- Booking page works again. `SENDER` in `ops/flows/build.py` is set back to notifications@mediawisesolutions.au (Reply To Mitch). Zips rebuilt but NOT yet imported: until each flow is re-imported with Update (and switched back ON), it still sends from Mitch's mailbox. Send As can take up to an hour to apply.
 
 ### Agents (started 3 Dec night)
 

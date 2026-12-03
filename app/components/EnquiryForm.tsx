@@ -8,7 +8,7 @@ type Answers = Record<string, string | string[]>;
 
 // Cloudflare Turnstile (free spam check). The site key is public by design (the secret key lives only in Cloudflare Pages).
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "0x4AAAAAAGddt3PrXMRpsWU6";
-type TurnstileApi = { render: (el: HTMLElement, o: { sitekey: string; callback: (t: string) => void; "expired-callback": () => void }) => void };
+type TurnstileApi = { render: (el: HTMLElement, o: { sitekey: string; action: string; callback: (t: string) => void; "expired-callback": () => void }) => void };
 
 // Hidden details sent with every enquiry: campaign tags, the Google client id (so the lead can be tied to the
 // visit in GA4), the page they came from and any referral code in the address (?ref=).
@@ -42,7 +42,7 @@ export default function EnquiryForm() {
     if (!SITE_KEY || !box.current) return;
     const w = window as unknown as { turnstile?: TurnstileApi };
     const draw = () => {
-      if (w.turnstile && box.current && !box.current.hasChildNodes()) w.turnstile.render(box.current, { sitekey: SITE_KEY, callback: setToken, "expired-callback": () => setToken("") });
+      if (w.turnstile && box.current && !box.current.hasChildNodes()) w.turnstile.render(box.current, { sitekey: SITE_KEY, action: "enquiry", callback: setToken, "expired-callback": () => setToken("") });
     };
     if (w.turnstile) {
       draw();

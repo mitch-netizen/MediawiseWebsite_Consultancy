@@ -13,6 +13,8 @@ const ALLOWED_ORIGINS = [
   "https://www.mediawisesolutions.au",
 ];
 
+const hostOk = (h: string) => ALLOWED_ORIGINS.some((o) => o === "https://" + h) || /^([a-z0-9-]+\.)?mediawisewebsite-consultancy\.pages\.dev$/.test(h);
+
 export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
   const origin = request.headers.get("Origin") || "";
   // Allow the live site and Cloudflare preview addresses for this project.
@@ -39,16 +41,27 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
     return json({ ok: false, error: "invalid" }, 422);
   }
 
-  // Turnstile: when a secret is configured, every submission needs a valid token.
-  if (env.TURNSTILE_SECRET) {
-    const form = new FormData();
-    form.append("secret", env.TURNSTILE_SECRET);
-    form.append("response", String(data.token || ""));
+  // Turnstile (server side, fails closed): needs a secret, a sane token, success, the "enquiry" action and one of our hostnames.
+  if (!env.TURNSTILE_SECRET) return json({ ok: false, error: "not_configured" }, 503);
+  const token = typeof data.token === "string" ? data.token : "";
+  if (!token || token.length > 2048) return json({ ok: false, error: "check_failed" }, 403);
+  try {
+    const form = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token });
     const ip = request.headers.get("CF-Connecting-IP");
-    if (ip) form.append("remoteip", ip);
-    const v = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
-    const vr = (await v.json()) as { success?: boolean };
-    if (!vr.success) return json({ ok: false, error: "check_failed" }, 403);
+    if (ip) form.set("remoteip", ip);
+    const v = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form,
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!v.ok) throw new Error("siteverify " + v.status);
+    const vr = (await v.json()) as { success?: boolean; action?: string; hostname?: string };
+    if (!vr.success || vr.action !== "enquiry" || !vr.hostname || !hostOk(vr.hostname)) {
+      return json({ ok: false, error: "check_failed" }, 403);
+    }
+  } catch {
+    return json({ ok: false, error: "check_failed" }, 403);
   }
 
   if (!env.ENQUIRY_FLOW_URL) return json({ ok: false, error: "not_configured" }, 503);

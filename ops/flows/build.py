@@ -340,7 +340,26 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
         "Remind_Mitch_in_Teams": teams(
             f"<p><b>Discovery call in 30 minutes: @{{{L3}?['Title']}}</b></p><p>@{{{L3}?[coalesce({M}?['Contact name'],'__none__')]}} | @{{{L3}?[coalesce({M}?['Mobile'],'__none__')]}} | @{{{L3}?[coalesce({M}?['Email'],'__none__')]}}</p><p>Industry: @{{{L3}?[coalesce({M}?['Industry'],'__none__')]}}<br>Biggest time drain: @{{{L3}?[coalesce({M}?['Biggest time drain'],'__none__')]}}<br>Source: @{{{L3}?[coalesce({M}?['Source'],'__none__')]}} @{{{L3}?[coalesce({M}?['Campaign'],'__none__')]}}<br>Notes: @{{{L3}?[coalesce({M}?['Notes'],'__none__')]}}</p>",
             {"Wait_until_30_minutes_before": ["Succeeded"]}),
-    }, "else": {"actions": {}}}
+    }, "else": {"actions": {
+        # Fallback (3 Dec): someone booked the 20 minute chat without sending the enquiry form and has no pipeline row at all.
+        # Existing clients already have a row (any stage), so they are left alone. Other calendar events are ignored by the subject check.
+        "Guest_emails": {"type": "Query", "runAfter": {}, "inputs": {"from": f"@split(concat(coalesce({T}?['requiredAttendees'],''),';',coalesce({T}?['optionalAttendees'],'')),';')",
+            "where": "@and(not(empty(trim(item()))),not(contains(toLower(item()),'mediawisesolutions')))"}},
+        "Any_row_for_guest": {"type": "Query", "runAfter": {"Guest_emails": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+            "where": f"@and(not(empty(item()?[coalesce({M}?['Email'],'__none__')])),contains(toLower(concat(coalesce({T}?['requiredAttendees'],''),';',coalesce({T}?['optionalAttendees'],''))),toLower(item()?[coalesce({M}?['Email'],'__none__')])))"}},
+        "If_booked_without_form": {"type": "If", "runAfter": {"Any_row_for_guest": ["Succeeded"]},
+            "expression": {"and": [{"greater": ["@length(body('Guest_emails'))", 0]}, {"equals": ["@length(body('Any_row_for_guest'))", 0]},
+                {"contains": [f"@toLower(coalesce({T}?['subject'],''))", "20 minute chat"]}]},
+            "actions": {
+                **{k: v for k, v in safe_fields("Walkin", [
+                    ("Title", "first(body('Guest_emails'))"), ("Email", "first(body('Guest_emails'))"), ("Source", "'booking_link'"),
+                    ("Stage", "'Discovery booked'"), ("Discovery date", f"concat({T}?['start'],'Z')"),
+                    ("Next action date", f"formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'yyyy-MM-dd')"),
+                    ("Notes", f"concat('Booked the calendar without the enquiry form. Booking details: ',substring(coalesce({T}?['body'],''),0,min(length(coalesce({T}?['body'],'')),1200)))")], {})[0].items()},
+                "Walkin_create": conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{LIST}')/items", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}, "parameters/body": "@json(concat('{',join(body('Walkin_pairs'),','),'}'))"}, {"Walkin_pairs": ["Succeeded"]}),
+                "Walkin_alert": teams(f"<p><b>Booked without the enquiry form: @{{first(body('Guest_emails'))}}</b></p><p>Call on @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')}} at @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')}}. A basic pipeline row was added (Discovery booked). Check the booking details and ask them the discovery questions on the call.</p>", {"Walkin_create": ["Succeeded", "Failed"]}),
+            }, "else": {"actions": {}}},
+    }}}
 package("F3_Mediawise_Discovery_booked.zip", "F3 Mediawise Discovery booked", "When a lead books a call: update the pipeline, send a prep email, remind Mitch 30 minutes before",
         {"When_a_new_event_is_created": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 3},
             "inputs": {"host": {"connectionName": OL, "operationId": "CalendarGetOnNewItemsV3", "apiId": f"/providers/Microsoft.PowerApps/apis/{OL}"}, "parameters": {"table": "Calendar"}, "authentication": "@parameters('$authentication')"}}},

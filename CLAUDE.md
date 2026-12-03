@@ -3,7 +3,7 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
-Last updated 3 Dec 2026.
+Last updated 3 Dec 2026 (evening).
 
 ## 1. Website (this repo)
 
@@ -25,6 +25,14 @@ Last updated 3 Dec 2026.
 - F1W creates the Pipeline row (stage Contacted, tracking and extra answers in new columns) and posts a Teams card via the Flow bot. 3 Dec: card step succeeds but Mitch did not see it; check the Flow bot chat or move it to a channel.
 - Old F1 (Jotform lead) switched OFF 3 Dec. F6 onboarding still uses Jotform.
 - 3 Dec cleanup done: test rows 9 to 11, test Forms flow, Microsoft Forms test form and duplicate Turnstile widget removed.
+
+### Booking gate, native onboarding, Jotform gone (3 Dec)
+
+- All Jotforms were deleted 3 Dec. Nothing may depend on Jotform now. Old F1 and old F6 (id 0fd31e02) are OFF.
+- `/contact/#book` (`BOOK_PATH` in `app/lib/content.ts`) is the booking gate (`app/components/BookingGate.tsx`): existing clients go to Microsoft Bookings, new people answer the enquiry form first. Site booking buttons point at `BOOK_PATH`.
+- F3 has a fallback: a "20 minute chat" booking with no matching pipeline row creates one (source `booking_link`, stage Discovery booked) and posts a Teams alert. Imported and on 3 Dec but NOT yet proven on a real event (the calendar trigger lagged more than 15 minutes on the test, which was cancelled). Check the first real booking.
+- F2 (new booking link) imported and on 3 Dec.
+- Onboarding: `/onboarding/` (noindex) posts to `functions/api/onboarding.ts`, which checks Turnstile and forwards to flow F6W "F6W Mediawise Onboarding website" (id 6c13b3f1-59b0-418e-b5d8-8066252b1407, ON). It needs the Cloudflare Pages variable `ONBOARDING_FLOW_URL` (the F6W trigger URL, Production and Preview, then redeploy). Until it is set the form returns not_configured. Live on production 3 Dec (`88ac547`).
 
 ### Offers (AUD, ex GST)
 

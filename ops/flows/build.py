@@ -155,11 +155,14 @@ def sp_update_safe(prefix, id_expr, pairs, after):
     acts[prefix + "_save"] = sp_update(id_expr, body, {last: ["Succeeded"]})
     return acts
 
+PKGS = []
+
 def package(fname, disp, desc, trigger, actions, apis_used):
     apis_used = list(dict.fromkeys(apis_used))
     definition = {"$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#", "contentVersion": "1.0.0.0",
                   "parameters": {"$connections": {"defaultValue": {}, "type": "Object"}, "$authentication": {"defaultValue": {}, "type": "SecureObject"}},
                   "triggers": trigger, "actions": actions, "outputs": {}}
+    PKGS.append((fname, disp, definition, apis_used))
     flow = str(uuid.uuid4()); apis = {}; conns = {}; res = {}
     for api in apis_used:
         a = str(uuid.uuid4()); c = str(uuid.uuid4()); apis[api] = a; conns[api] = c
@@ -739,5 +742,6 @@ package("F12_Mediawise_Agent_gateway.zip", "F12 Mediawise Agent gateway", "Lets 
 # ---------------- Xero flows (F4, F7, F8): only with --xero ----------------
 if ARGS.xero:
     exec(compile(open(os.path.join(HERE, "xero_flows.py")).read(), "xero_flows.py", "exec"), globals())
+    exec(compile(open(os.path.join(HERE, "solution.py")).read(), "solution.py", "exec"), globals())
 else:
     print("note: F4, F7, F8 not built (they need the Xero connector). Use --xero once it is connected.")

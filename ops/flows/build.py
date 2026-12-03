@@ -694,6 +694,36 @@ package("F11_Mediawise_Send_approved.zip", "F11 Mediawise Send approved drafts",
             "inputs": {"host": {"connectionName": SP, "operationId": "GetOnUpdatedItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": JOBS_SITE, "table": APPROVALS_ID}, "authentication": "@parameters('$authentication')"}}},
         f11, [SP, OL, TM])
 
+# ---------------- F12 Agent gateway (3 Dec) ----------------
+# The scheduled Claude agents talk to Mitch's lists only through this flow (its trigger URL is a secret, kept outside the repo).
+#   {"action":"read"}  returns { pipeline, feedback, approvals } so an agent can decide what is due and what Mitch has corrected before.
+#   {"action":"draft", ...} creates ONE Approvals row with Status Pending. It can never send anything: F11 only sends after Mitch approves.
+def T(k, d="''"):
+    return f"coalesce(triggerBody()?['{k}'],{d})"
+def resp(code, body, after):
+    return {"type": "Response", "kind": "Http", "runAfter": after, "inputs": {"statusCode": code, "headers": {"Content-Type": "application/json"}, "body": body}}
+f12 = {"Route": {"type": "If", "runAfter": {}, "expression": {"equals": [f"@{T('action')}", "read"]}, "actions": {}, "else": {"actions": {}}}}
+f12["Route"]["actions"] = {
+    "Get_pipeline": sp_get(f"_api/web/lists/getbytitle('{LIST}')/items?$top=500", {}),
+    "Get_feedback": sp_get(f"_api/web/lists/getbytitle('{FEEDBACK}')/items?$orderby=Id desc&$top=60", {"Get_pipeline": ["Succeeded"]}, JOBS_SITE),
+    "Get_approvals": sp_get(f"_api/web/lists/getbytitle('{APPROVALS}')/items?$select=Id,Title,PipelineID,Client,Agent,Status,Created&$orderby=Id desc&$top=300", {"Get_feedback": ["Succeeded"]}, JOBS_SITE),
+    "Return_data": resp(200, {"pipeline": "@body('Get_pipeline')?['value']", "feedback": "@body('Get_feedback')?['value']", "approvals": "@body('Get_approvals')?['value']"}, {"Get_approvals": ["Succeeded"]}),
+    "Return_read_failed": resp(500, {"ok": False, "error": "read_failed"}, {"Get_pipeline": ["Failed", "TimedOut"], "Get_feedback": ["Failed", "TimedOut", "Skipped"], "Get_approvals": ["Failed", "TimedOut", "Skipped"]}),
+}
+draft_body = {"Title": "@" + T("title"), "PipelineID": "@float(" + T("pipelineId", "0") + ")", "Client": "@" + T("client"), "Agent": "@" + T("agent", "'Other'"),
+              "Channel": "@" + T("channel", "'Email'"), "ToAddress": "@" + T("toAddress"), "Subject": "@" + T("subject"), "Draft": "@" + T("draft"),
+              "Reasoning": "@" + T("reasoning"), "Status": "Pending"}
+f12["Route"]["else"]["actions"] = {
+    "If_draft": {"type": "If", "runAfter": {}, "expression": {"and": [{"equals": [f"@{T('action')}", "draft"]}, {"not": {"equals": [f"@{T('draft')}", ""]}}]},
+        "actions": {
+            "Create_approval": conn(SP, "HttpRequest", {"dataset": JOBS_SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{APPROVALS}')/items", "parameters/headers": HDR, "parameters/body": draft_body}, {}),
+            "Return_ok": resp(200, {"ok": True, "id": "@body('Create_approval')?['Id']"}, {"Create_approval": ["Succeeded"]}),
+            "Return_failed": resp(502, {"ok": False, "error": "create_failed"}, {"Create_approval": ["Failed", "TimedOut"]}),
+        },
+        "else": {"actions": {"Return_bad_request": resp(400, {"ok": False, "error": "bad_request"}, {})}}}}
+package("F12_Mediawise_Agent_gateway.zip", "F12 Mediawise Agent gateway", "Lets the scheduled agents read the pipeline and feedback, and write Pending drafts to Approvals. Cannot send.",
+        {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f12, [SP])
+
 # ---------------- Xero flows (F4, F7, F8): only with --xero ----------------
 if ARGS.xero:
     exec(compile(open(os.path.join(HERE, "xero_flows.py")).read(), "xero_flows.py", "exec"), globals())

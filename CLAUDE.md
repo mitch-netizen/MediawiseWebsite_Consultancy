@@ -44,6 +44,13 @@ Last updated 3 Dec 2026 (evening).
 - Still to build: agents per step (outreach, discovery prep, proposal, onboarding, go live, results) writing to Approvals; schedule the three agents; Approve buttons and a "Needs approval" view; Approvals on the Mediawise Ops page; F5 Won; discovery call notes (Teams transcript or Copilot recap pulled by a flow into the client record for the proposal agent, plus a recording consent line in the booking confirmation).
 - Test data awaiting Mitch's OK to delete: Approvals item 1 and its Feedback row, pipeline rows 7 and 8, folder `Clients/TEST Onboarding Web`.
 
+### Agents (started 3 Dec night)
+
+- **F12 "Agent gateway"** (id e4fbc9ae-9b8e-4335-8d51-70b6b7a29e24, ON). HTTP trigger. `{"action":"read"}` returns pipeline, recent Feedback and Approvals; `{"action":"draft",...}` creates one Pending Approvals row. It cannot send. Its trigger URL is a secret: kept in `~/.config/mediawise/f12.url` (chmod 600) on Mitch's Mac, never in the repo or chat.
+- `ops/agents/`: `gateway.py` (read/draft helper), `playbook.md` (voice, offers, rules; every agent reads it each run), `outreach.md` (run instructions for the first agent: Outreach drafts for new website enquiries). Edit the playbook when Mitch gives a standing rule.
+- Known conflict: F2 (day 1 nudge) and F3 (prep email on booking) still email clients directly, which breaks "nothing reaches a client without approval". Decide whether to switch them to write to Approvals instead.
+- Next: save the F12 URL, run the outreach agent once by hand against a TEST lead, then schedule it.
+
 ### Offers (AUD, ex GST)
 
 | Offer | Setup | Deposit | Stripe link |

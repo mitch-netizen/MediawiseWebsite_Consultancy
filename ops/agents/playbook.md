@@ -19,6 +19,7 @@ Link every first reply to the 20 minute chat: https://mediawisesolutions.au/cont
 
 ## Never
 - Never email anyone who is not a pipeline lead. Test rows (Title starting TEST) are ignored.
+- Skip spam and vendor pitches (SEO or web design offers, "your website is not ranking", placeholder phone numbers like 1234 567 890, industry Other with no real business). Do not draft a reply. Name them in the run summary so Mitch can mark them Lost.
 - Never draft twice for the same lead and step: check the approvals list first.
 - Never include prices unless the lead asked or the step is a proposal.
 - Rejected drafts: read the Reason and do not repeat the mistake.

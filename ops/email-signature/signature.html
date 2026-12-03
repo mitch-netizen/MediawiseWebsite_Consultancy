@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mediawise email signature</title>
+<style>
+  body { margin: 0; padding: 32px 20px; background: #f4ede4; color: #223447; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.5; }
+  main { max-width: 620px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 32px 0 8px; }
+  p { margin: 0 0 12px; }
+  .card { background: #ffffff; padding: 24px; overflow-x: auto; }
+  button { margin-top: 8px; padding: 10px 18px; border: 0; background: #223447; color: #ffffff; font: bold 14px Arial, Helvetica, sans-serif; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #02d8be; outline-offset: 2px; }
+  li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your email signature</h1>
+  <p>Press a copy button, then paste into your mail app's signature box.</p>
+
+  <h2>Full, for new emails</h2>
+  <div class="card">
+    <div id="full">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#223447;">
+        <tr>
+          <td valign="middle" bgcolor="#223447" style="background-color:#223447;padding:20px 12px;vertical-align:middle;">
+            <a href="https://mediawisesolutions.au" style="text-decoration:none;color:#d8c38a;"><img src="https://mediawisesolutions.au/logo-horizontal-dark.png" width="140" height="65" alt="Mediawise Solutions" style="display:block;border:0;width:140px;height:65px;"></a>
+          </td>
+          <td width="14" style="width:14px;border-right:2px solid #02d8be;font-size:0;line-height:0;">&nbsp;</td>
+          <td valign="middle" style="padding:2px 0 2px 14px;vertical-align:middle;font-family:Arial,Helvetica,sans-serif;">
+            <div style="font-size:17px;line-height:22px;font-weight:bold;color:#223447;">Mitch Harris</div>
+            <div style="font-size:13px;line-height:18px;color:#5a6b77;padding-bottom:6px;">Founder, Mediawise Solutions</div>
+            <div style="font-size:13px;line-height:19px;white-space:nowrap;"><a href="tel:+61409265711" style="color:#223447;text-decoration:none;">0409 265 711</a></div>
+            <div style="font-size:13px;line-height:19px;white-space:nowrap;"><a href="mailto:mitch@mediawisesolutions.au" style="color:#223447;text-decoration:none;">mitch@mediawisesolutions.au</a></div>
+            <div style="font-size:13px;line-height:19px;white-space:nowrap;"><a href="https://mediawisesolutions.au" style="color:#223447;text-decoration:none;font-weight:bold;">mediawisesolutions.au</a><span style="color:#5a6b77;">&nbsp;&nbsp;|&nbsp;&nbsp;</span><a href="https://www.linkedin.com/company/mediawise-solutions/" style="color:#223447;text-decoration:none;">LinkedIn</a></div>
+          </td>
+        </tr>
+      </table>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin-top:14px;">
+        <tr>
+          <td bgcolor="#02d8be" style="background-color:#02d8be;padding:8px 14px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:18px;">
+            <a href="https://mediawisesolutions.au/contact/?utm_source=email_signature&amp;utm_campaign=signature" style="color:#223447;text-decoration:none;font-weight:bold;">Tell me your biggest time drain</a>
+          </td>
+        </tr>
+      </table>
+      <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:16px;color:#5a6b77;padding-top:10px;">Central Queensland, working Australia wide&nbsp;&nbsp;|&nbsp;&nbsp;ABN 27 565 980 600</div>
+    </div>
+  </div>
+  <button type="button" data-copy="full">Copy full signature</button>
+
+  <h2>Short, for replies</h2>
+  <div class="card">
+    <div id="short">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+        <tr>
+          <td style="padding:0 0 0 12px;border-left:2px solid #02d8be;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:19px;color:#223447;">
+            <div><strong>Mitch Harris</strong><span style="color:#5a6b77;">&nbsp;&nbsp;|&nbsp;&nbsp;Mediawise Solutions</span></div>
+            <div><a href="tel:+61409265711" style="color:#223447;text-decoration:none;">0409 265 711</a><span style="color:#5a6b77;">&nbsp;&nbsp;|&nbsp;&nbsp;</span><a href="https://mediawisesolutions.au" style="color:#223447;text-decoration:none;">mediawisesolutions.au</a></div>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+  <button type="button" data-copy="short">Copy short signature</button>
+
+  <h2>Adding it to Outlook</h2>
+  <ol>
+    <li>Open Settings, then Accounts, then Signatures. On Outlook for Mac it is Outlook, Settings, Signatures.</li>
+    <li>Add a new signature, paste, and save.</li>
+    <li>Set the full one for new messages and the short one for replies.</li>
+    <li>Send yourself a test and check it on your phone.</li>
+  </ol>
+  <p id="status" role="status"></p>
+</main>
+<script>
+  document.querySelectorAll("button[data-copy]").forEach(function (button) {
+    var label = button.textContent;
+    button.addEventListener("click", async function () {
+      var node = document.getElementById(button.dataset.copy);
+      var done = false;
+      try {
+        await navigator.clipboard.write([new ClipboardItem({
+          "text/html": new Blob([node.innerHTML.trim()], { type: "text/html" }),
+          "text/plain": new Blob([node.innerText.trim()], { type: "text/plain" })
+        })]);
+        done = true;
+      } catch (e) {
+        var range = document.createRange();
+        range.selectNodeContents(node);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        done = document.execCommand("copy");
+      }
+      button.textContent = done ? "Copied" : "Selected. Press Command C";
+      setTimeout(function () { button.textContent = label; }, 2500);
+    });
+  });
+</script>
+</body>
+</html>

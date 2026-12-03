@@ -710,7 +710,7 @@ f12["Route"]["actions"] = {
     "Return_data": resp(200, {"pipeline": "@body('Get_pipeline')?['value']", "feedback": "@body('Get_feedback')?['value']", "approvals": "@body('Get_approvals')?['value']"}, {"Get_approvals": ["Succeeded"]}),
     "Return_read_failed": resp(500, {"ok": False, "error": "read_failed"}, {"Get_pipeline": ["Failed", "TimedOut"], "Get_feedback": ["Failed", "TimedOut", "Skipped"], "Get_approvals": ["Failed", "TimedOut", "Skipped"]}),
 }
-draft_body = {"Title": "@" + T("title"), "PipelineID": "@float(" + T("pipelineId", "0") + ")", "Client": "@" + T("client"), "Agent": "@" + T("agent", "'Other'"),
+draft_body = {"Title": "@" + T("title"), "PipelineID": "@" + T("pipelineId", "0"), "Client": "@" + T("client"), "Agent": "@" + T("agent", "'Other'"),
               "Channel": "@" + T("channel", "'Email'"), "ToAddress": "@" + T("toAddress"), "Subject": "@" + T("subject"), "Draft": "@" + T("draft"),
               "Reasoning": "@" + T("reasoning"), "Status": "Pending"}
 f12["Route"]["else"]["actions"] = {

@@ -31,7 +31,7 @@ HOWTO_URL = ""              # F8: link to the client how to guide. Blank leaves 
 
 # Every flow email is sent from this shared mailbox, with replies going to ME. The person who owns the Outlook
 # connection needs "Send as" on it. Leave EMPTY to send from that person's own mailbox instead.
-SENDER = "notifications@mediawisesolutions.au"
+SENDER = ""   # 3 Dec: the shared mailbox rejected sends ("requested user is invalid"), so flows send from Mitch for now. Put notifications@mediawisesolutions.au back once Send As is granted.
 # ===========================================================================================
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -652,6 +652,47 @@ def jobs_upsert(prefix, row, event, note, after):
         n("failed_alert"): teams(f"<p><b>Mediawise Jobs was not updated for @{{{row}?['Title']}}.</b> Add or fix that job row by hand. Everything else in this flow carries on as normal.</p>", {prefix: ["Failed", "TimedOut"]}),
     }
 
+
+# ---------------- F11 Send approved drafts (3 Dec) ----------------
+# Agents write every client-facing message into the Mediawise Approvals list (Status Pending). Nothing else may email a client.
+# Mitch sets Status to Approved (send as written) or Edited (he changed FinalText first), or Rejected (reason in RejectReason).
+# This flow sends Approved/Edited drafts and logs every decision in Mediawise Feedback, which the agents read to learn his preferences.
+APPROVALS = "Mediawise Approvals"
+APPROVALS_ID = "3c93c387-4b6f-4fff-a951-21703a54898f"   # list id (not a secret)
+FEEDBACK = "Mediawise Feedback"
+A = "triggerOutputs()?['body']"
+A_STATUS = f"coalesce({A}?['Status']?['Value'],{A}?['Status'],'')"
+A_CHANNEL = f"coalesce({A}?['Channel']?['Value'],{A}?['Channel'],'Email')"
+A_AGENT = f"coalesce({A}?['Agent']?['Value'],{A}?['Agent'],'')"
+A_FINAL = f"if(empty(coalesce({A}?['FinalText'],'')),coalesce({A}?['Draft'],''),{A}?['FinalText'])"
+HDR = {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}
+def team_item(id_expr, body_expr, after):
+    return conn(SP, "HttpRequest", {"dataset": JOBS_SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{APPROVALS}')/items(@{{{id_expr}}})",
+                "parameters/headers": {**HDR, "IF-MATCH": "*", "X-HTTP-Method": "MERGE"}, "parameters/body": body_expr}, after)
+def feedback_row(outcome, after):
+    body = {"Title": "@coalesce(" + A + "?['Title'],'')", "Client": "@coalesce(" + A + "?['Client'],'')", "Agent": "@" + A_AGENT, "Outcome": "@" + outcome,
+            "Original": "@coalesce(" + A + "?['Draft'],'')", "Final": "@" + A_FINAL, "Reason": "@coalesce(" + A + "?['RejectReason'],'')"}
+    return conn(SP, "HttpRequest", {"dataset": JOBS_SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{FEEDBACK}')/items", "parameters/headers": HDR, "parameters/body": body}, after)
+f11 = {}
+f11["Decision"] = {"type": "If", "runAfter": {}, "expression": {"or": [{"equals": [f"@{A_STATUS}", "Approved"]}, {"equals": [f"@{A_STATUS}", "Edited"]}]}, "actions": {}, "else": {"actions": {}}}
+send_actions = {
+    "If_email": {"type": "If", "runAfter": {}, "expression": {"equals": [f"@{A_CHANNEL}", "Email"]},
+        "actions": {
+            "Send_to_client": email(f"@{{{A}?['ToAddress']}}", f"@{{{A}?['Subject']}}", f"@{{replace(replace({A_FINAL},decodeUriComponent('%0D%0A'),'<br>'),decodeUriComponent('%0A'),'<br>')}}", {}),
+            "Mark_sent": team_item(f"{A}?['ID']", "{\"Status\":\"Sent\"}", {"Send_to_client": ["Succeeded"]}),
+            "Log_feedback": feedback_row("if(equals(" + A_STATUS + ",'Approved'),'Approved unchanged','Edited')", {"Send_to_client": ["Succeeded"]}),
+            "Send_failed_alert": teams(f"<p><b>Approved message to @{{{A}?['Client']}} did not send.</b> Check the Approvals list.</p>", {"Send_to_client": ["Failed", "TimedOut"]}),
+        },
+        "else": {"actions": {"Sms_not_set_up": teams(f"<p><b>Approved SMS for @{{{A}?['Client']}} was not sent.</b> SMS isn't set up yet. Send it by hand.</p>", {})}}}}
+f11["Decision"]["actions"] = send_actions
+f11["Decision"]["else"]["actions"] = {"If_rejected": {"type": "If", "runAfter": {}, "expression": {"equals": [f"@{A_STATUS}", "Rejected"]}, "actions": {
+    "Log_rejection": feedback_row("'Rejected'", {}),
+    "Mark_declined": team_item(f"{A}?['ID']", "{\"Status\":\"Declined\"}", {"Log_rejection": ["Succeeded"]})}, "else": {"actions": {}}}}
+package("F11_Mediawise_Send_approved.zip", "F11 Mediawise Send approved drafts", "Sends agent drafts Mitch has approved, and logs every decision as feedback for the agents",
+        {"When_an_approval_is_created_or_modified": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']",
+            "runtimeConfiguration": {"concurrency": {"runs": 1}},
+            "inputs": {"host": {"connectionName": SP, "operationId": "GetOnUpdatedItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": JOBS_SITE, "table": APPROVALS_ID}, "authentication": "@parameters('$authentication')"}}},
+        f11, [SP, OL, TM])
 
 # ---------------- Xero flows (F4, F7, F8): only with --xero ----------------
 if ARGS.xero:

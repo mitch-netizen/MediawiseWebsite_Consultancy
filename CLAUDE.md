@@ -32,7 +32,17 @@ Last updated 3 Dec 2026 (evening).
 - `/contact/#book` (`BOOK_PATH` in `app/lib/content.ts`) is the booking gate (`app/components/BookingGate.tsx`): existing clients go to Microsoft Bookings, new people answer the enquiry form first. Site booking buttons point at `BOOK_PATH`.
 - F3 has a fallback: a "20 minute chat" booking with no matching pipeline row creates one (source `booking_link`, stage Discovery booked) and posts a Teams alert. Imported and on 3 Dec but NOT yet proven on a real event (the calendar trigger lagged more than 15 minutes on the test, which was cancelled). Check the first real booking.
 - F2 (new booking link) imported and on 3 Dec.
-- Onboarding: `/onboarding/` (noindex) posts to `functions/api/onboarding.ts`, which checks Turnstile and forwards to flow F6W "F6W Mediawise Onboarding website" (id 6c13b3f1-59b0-418e-b5d8-8066252b1407, ON). It needs the Cloudflare Pages variable `ONBOARDING_FLOW_URL` (the F6W trigger URL, Production and Preview, then redeploy). Until it is set the form returns not_configured. Live on production 3 Dec (`88ac547`).
+- Onboarding: `/onboarding/` (noindex) posts to `functions/api/onboarding.ts`, which checks Turnstile and forwards to flow F6W "F6W Mediawise Onboarding website" (id 6c13b3f1-59b0-418e-b5d8-8066252b1407, ON). It needs the Cloudflare Pages variable `ONBOARDING_FLOW_URL` (the F6W trigger URL, Production and Preview, then redeploy). Until it is set the form returns not_configured. Live on production 3 Dec (`88ac547`). `ONBOARDING_FLOW_URL` is set (both environments) and the form works.
+
+### Approvals, autonomy design, sender (3 Dec night)
+
+- Goal: the whole lead to client process runs without Mitch touching lists or stages. For now Mitch approves every client-facing message. Agents prepare each step and write the draft to the **Mediawise Approvals** list (team site, id 3c93c387-4b6f-4fff-a951-21703a54898f). Mitch sets Status to Approved, Edited or Rejected. Nothing reaches a client otherwise.
+- **F11 "Send approved drafts"** (id e4194434-3c61-4519-aeef-e9e8aba88477, ON, polls every minute): on Approved or Edited it sends the email (Channel Email; SMS raises a Teams alert until a connector exists), sets Status Sent, and logs a row in **Mediawise Feedback**. Rejected logs feedback and sets Declined. Proven 3 Dec with item 1 ("TEST approval flow check", to mitch@mediawisesolutions.au): email arrived, Status Sent, feedback row "Approved unchanged". Gotcha: edits made before the trigger's first poll after enabling are not seen, so edit again.
+- Agents "learn" from the Feedback list plus a playbook they read each run. That is not model retraining.
+- `SENDER` in `ops/flows/build.py` is blank: sending from the shared mailbox notifications@mediawisesolutions.au fails ("requested user is invalid"), so all flows send from Mitch's mailbox. Restore it only after Send As is granted (Exchange admin, needs Mitch's yes).
+- 3 Dec re-imported with Update and switched back ON with the blank sender: F2, F3, F6W, F9, F10, F11. Not yet re-imported: F1, F1W, F6 (off), F4, F7, F8 (their zips are rebuilt in `ops/flows/dist/`). F4 and F8 are still OFF and untested.
+- Still to build: agents per step (outreach, discovery prep, proposal, onboarding, go live, results) writing to Approvals; schedule the three agents; Approve buttons and a "Needs approval" view; Approvals on the Mediawise Ops page; F5 Won; discovery call notes (Teams transcript or Copilot recap pulled by a flow into the client record for the proposal agent, plus a recording consent line in the booking confirmation).
+- Test data awaiting Mitch's OK to delete: Approvals item 1 and its Feedback row, pipeline rows 7 and 8, folder `Clients/TEST Onboarding Web`.
 
 ### Offers (AUD, ex GST)
 

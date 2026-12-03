@@ -180,7 +180,7 @@ inv_id = f"{xj('Create_final_invoice')}?['Invoices']?[0]?['InvoiceID']"
 g_acts, g_last, g_body = safe_fields("GoLive", [
     ("Go live date", f"coalesce({C(G8, 'Go live date')},{local_date(0)})"),
     ("Next action date", local_date(30)),
-    ("Notes", f"concat(coalesce({C(G8, 'Notes')},''),{NL},'[Go live processed ',{today_local},']')")], {"Email_how_to": ["Succeeded", "Failed"]})
+    ("Notes", f"concat(coalesce({C(G8, 'Notes')},''),{NL},'[Go live processed ',{today_local},']')")], {"Draft_how_to_email": ["Succeeded", "Failed"]})
 g_acts["GoLive_save"] = sp_update(f"{G8}?['ID']", g_body, {g_last: ["Succeeded"]})
 howto = f"Here is your how to guide: {HOWTO_URL}\n\n" if HOWTO_URL else ""
 f8["For_each_go_live"] = {"type": "Foreach", "foreach": "@body('Go_lives_to_process')", "runAfter": {"Go_lives_to_process": ["Succeeded"]},

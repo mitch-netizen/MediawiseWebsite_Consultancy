@@ -72,5 +72,5 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ answers: a, tracking: data.tracking || {}, receivedAt: new Date().toISOString() }),
   });
-  return res.ok || res.status === 202 ? json({ ok: true }) : json({ ok: false }, 502);
+  return res.ok || res.status === 202 ? json({ ok: true }) : json({ ok: false, error: "flow_rejected", upstream: res.status }, 502);
 }

@@ -3,7 +3,7 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
-Last updated 1 Dec 2026.
+Last updated 3 Dec 2026.
 
 ## 1. Website (this repo)
 
@@ -17,6 +17,14 @@ Last updated 1 Dec 2026.
 - Content lives in `app/lib/content.ts`: areas, offers, bundles, faqs and Stripe deposit links.
 - SEO: `app/lib/seo.ts` (pageMeta), JSON-LD in layout and pages, `app/robots.ts` allows AI crawlers, `llms.txt` and `llms-full.txt` routes, and `app/sitemap.ts`.
 - Positioning: only the five automation builds are fixed scope and fixed price. Everything else (marketing, sales, diagnostics, part time leadership) is bespoke. Keep wording consistent with that.
+
+### Enquiry form (live 3 Dec, replaces Jotform for leads)
+
+- On-site form (`app/components/EnquiryForm.tsx`, questions in `app/lib/enquiry.ts`) posts to the Pages Function `functions/api/enquiry.ts`, which checks Cloudflare Turnstile (widget "Mediawise enquiry form", site key ends rXMRpsWU6) and forwards to flow F1W "Mediawise Website enquiry" (id 78b0aa64-90d4-47fd-b8ee-ba55d8f00629, built by `ops/flows/build.py`).
+- Secrets `TURNSTILE_SECRET` and `ENQUIRY_FLOW_URL` live only in Cloudflare Pages variables (Production and Preview are separate). Changes apply on the next deployment. Failed checks return Cloudflare's reason codes in `detail`.
+- F1W creates the Pipeline row (stage Contacted, tracking and extra answers in new columns) and posts a Teams card via the Flow bot. 3 Dec: card step succeeds but Mitch did not see it; check the Flow bot chat or move it to a channel.
+- Old F1 (Jotform lead) switched OFF 3 Dec. F6 onboarding still uses Jotform.
+- 3 Dec cleanup done: test rows 9 to 11, test Forms flow, Microsoft Forms test form and duplicate Turnstile widget removed.
 
 ### Offers (AUD, ex GST)
 

@@ -55,7 +55,7 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
       body: form,
       signal: AbortSignal.timeout(10000),
     });
-    if (!v.ok) throw new Error("siteverify " + v.status);
+    // Cloudflare answers 400 with reason codes for bad secrets or tokens, so read the body either way.
     const vr = (await v.json()) as { success?: boolean; action?: string; hostname?: string; "error-codes"?: string[] };
     if (!vr.success || vr.action !== "enquiry" || !vr.hostname || !hostOk(vr.hostname)) {
       // Cloudflare's reason codes (for example invalid-input-secret) are safe to return and make set up problems obvious.

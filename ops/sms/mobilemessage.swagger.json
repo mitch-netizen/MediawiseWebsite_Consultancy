@@ -1,0 +1,85 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Mobile Message SMS",
+    "description": "Send SMS through Mobile Message (Australia). Auth is the API username and password from Settings > API in the Mobile Message dashboard.",
+    "version": "1.0"
+  },
+  "host": "api.mobilemessage.com.au",
+  "basePath": "/",
+  "schemes": ["https"],
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "securityDefinitions": {
+    "basicAuth": { "type": "basic" }
+  },
+  "security": [{ "basicAuth": [] }],
+  "paths": {
+    "/v1/messages": {
+      "post": {
+        "operationId": "SendSms",
+        "summary": "Send SMS",
+        "description": "Send one or more SMS messages. Australian mobiles only. Leave sender empty to use the account default sender.",
+        "parameters": [
+          { "name": "Idempotency-Key", "in": "header", "required": false, "type": "string", "x-ms-summary": "Idempotency key", "description": "Makes a retry safe: the same key with the same body will not send twice." },
+          {
+            "name": "body", "in": "body", "required": true,
+            "schema": {
+              "type": "object",
+              "required": ["messages"],
+              "properties": {
+                "messages": {
+                  "type": "array",
+                  "x-ms-summary": "Messages",
+                  "items": {
+                    "type": "object",
+                    "required": ["to", "message"],
+                    "properties": {
+                      "to": { "type": "string", "x-ms-summary": "To", "description": "Australian mobile, for example 0412345678 or +61412345678" },
+                      "message": { "type": "string", "x-ms-summary": "Message" },
+                      "sender": { "type": "string", "x-ms-summary": "Sender ID", "description": "Approved sender ID. Optional." },
+                      "custom_ref": { "type": "string", "x-ms-summary": "Your reference" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Batch processed",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": { "type": "string" },
+                "total_cost": { "type": "integer" },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "to": { "type": "string" },
+                      "status": { "type": "string" },
+                      "message_id": { "type": "string" },
+                      "cost": { "type": "integer" },
+                      "error": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account": {
+      "get": {
+        "operationId": "GetAccount",
+        "summary": "Get account (credits)",
+        "description": "Returns the account details, including the credit balance. Handy as a connection test.",
+        "responses": { "200": { "description": "Account", "schema": { "type": "object" } } }
+      }
+    }
+  }
+}

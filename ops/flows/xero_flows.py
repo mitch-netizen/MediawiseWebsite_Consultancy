@@ -118,12 +118,12 @@ def followup(n, days_min, subj, body):
     first_n = f"first(split(coalesce({C(F, 'Contact name')},'there'),' '))"
     loop = {"type": "Foreach", "foreach": f"@body('Followup_{n}_due')", "runAfter": {f"Followup_{n}_due": ["Succeeded"]},
             "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
-        f"Send_follow_up_{n}": email(f"@{{{C(F, 'Email')}}}", subj, body.replace("FIRST", f"@{{{first_n}}}"), {}), **fs_acts}}
+        f"Send_follow_up_{n}": approval(C(F, 'Email'), f"'{subj}'", body.replace("FIRST", f"@{{{first_n}}}"), f"{F}?['Title']", "Proposal", f"{F}?['ID']", f"Quote sent and not signed after {days_min} days. Standard follow up {n}.", {}), **fs_acts}}
     return {f"Followup_{n}_due": due, f"For_each_followup_{n}": loop}
 
 
-f4.update(followup(1, 2, "Your Mediawise proposal", f"<p>Hi FIRST,</p><p>Just checking you got the proposal and agreement. Happy to talk through any of it, or reply with questions and I will get back to you the same day.</p>{SIG}"))
-f4.update(followup(2, 5, "Still keen to help", f"<p>Hi FIRST,</p><p>Last nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, the agreement is ready to sign and I can start as soon as the deposit lands.</p>{SIG}"))
+f4.update(followup(1, 2, "Your Mediawise proposal", f"Hi FIRST,\n\nJust checking you got the proposal and agreement. Happy to talk through any of it, or reply with questions and I will get back to you the same day.\n\n{SIG_TXT}"))
+f4.update(followup(2, 5, "Still keen to help", f"Hi FIRST,\n\nLast nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, the agreement is ready to sign and I can start as soon as the deposit lands.\n\n{SIG_TXT}"))
 package("xero/F4_Mediawise_Proposal_sent.zip", "F4 Mediawise Proposal sent", "NEEDS XERO: creates the Xero quote when Stage is Proposal sent, then day 2 and day 5 follow ups",
         {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, OL, XR])
 
@@ -182,7 +182,7 @@ g_acts, g_last, g_body = safe_fields("GoLive", [
     ("Next action date", local_date(30)),
     ("Notes", f"concat(coalesce({C(G8, 'Notes')},''),{NL},'[Go live processed ',{today_local},']')")], {"Email_how_to": ["Succeeded", "Failed"]})
 g_acts["GoLive_save"] = sp_update(f"{G8}?['ID']", g_body, {g_last: ["Succeeded"]})
-howto = f"<p>Here is your how to guide: <a href=\"{HOWTO_URL}\">open the guide</a>.</p>" if HOWTO_URL else ""
+howto = f"Here is your how to guide: {HOWTO_URL}\n\n" if HOWTO_URL else ""
 f8["For_each_go_live"] = {"type": "Foreach", "foreach": "@body('Go_lives_to_process')", "runAfter": {"Go_lives_to_process": ["Succeeded"]},
     "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
     **xero_contact_actions("G", f"{G8}?['Title']", C(G8, "Email"), {}),
@@ -190,9 +190,10 @@ f8["For_each_go_live"] = {"type": "Foreach", "foreach": "@body('Go_lives_to_proc
     "Create_final_invoice": xr("POST", "/Invoices", "@string(outputs('Invoice_body'))", {"Invoice_body": ["Succeeded"]}),
     "Invoice_failed_alert": teams(f"<p><b>No final invoice was confirmed for @{{{G8}?['Title']}}.</b> The contact lookup or the invoice failed. Check Xero for an invoice before the next run, as the flow tries again. Nothing was emailed to the client.</p>", {"Create_final_invoice": ["Failed", "TimedOut", "Skipped"]}),
     "Email_invoice_from_Xero": xr("POST", f"@concat('/Invoices/',{inv_id},'/Email')", None, {"Create_final_invoice": ["Succeeded"]}),
-    "Email_how_to": email(f"@{{{C(G8, 'Email')}}}", "You are live",
-        f"<p>Hi @{{first(split(coalesce({C(G8, 'Contact name')},'there'),' '))}},</p><p>Your new setup is now live. Your final invoice is on its way from Xero in a separate email.</p>{howto}"
-        f"<p>If anything looks off or you want a change, reply to this email or call me on 0409 265 711. I will check in again in 30 days with your results.</p>{SIG}", {"Email_invoice_from_Xero": ["Succeeded", "Failed"]}),
+    "Draft_how_to_email": approval(C(G8, 'Email'), "'You are live'",
+        f"Hi @{{first(split(coalesce({C(G8, 'Contact name')},'there'),' '))}},\n\nYour new setup is now live. Your final invoice is on its way from Xero in a separate email.\n\n{howto}"
+        f"If anything looks off or you want a change, reply to this email or call me on 0409 265 711. I will check in again in 30 days with your results.\n\n{SIG_TXT}",
+        f"{G8}?['Title']", "Go live", f"{G8}?['ID']", "Build went live. Standard go live note.", {"Email_invoice_from_Xero": ["Succeeded", "Failed"]}),
     **g_acts,
     **jobs_upsert("Live_job", G8, "golive", "Went live", {"GoLive_save": ["Succeeded"]}),
     "Go_live_alert": teams(f"<p><b>Go live processed: @{{{G8}?['Title']}}.</b> Final invoice created in Xero (@{{{final_amt}}} ex GST), client emailed, 30 day report set.</p>", {"GoLive_save": ["Succeeded"]}),

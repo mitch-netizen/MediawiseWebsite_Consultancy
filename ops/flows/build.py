@@ -81,6 +81,19 @@ def email(to, subject, body, after):
     # Operation and parameter names read from the designer's code view on 29 Nov.
     return conn(OL, "SharedMailboxSendEmailV2", {"emailMessage/MailboxAddress": SENDER, **params, "emailMessage/ReplyTo": ME}, after)
 
+# ---- Approvals helper (3 Dec): flows never email a client directly. They write a Pending draft; Mitch approves; F11 sends. ----
+JOBS_SITE_AP = "https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions"
+APPROVALS_LIST = "Mediawise Approvals"
+SIG_TXT = "Cheers,\nMitch Harris\nMediawise Solutions\n0409 265 711"
+def approval(to, subject, draft, client, agent, pipeline_id, reasoning, after):
+    """Create ONE Pending row in Mediawise Approvals. Channel Email; draft is plain text (F11 turns line breaks into <br>).
+    pipeline_id must be an expression that returns a number (SharePoint rejects it as text or float())."""
+    body = {"Title": "@concat(" + client + ",': '," + subject + ")",
+            "PipelineID": "@" + pipeline_id, "Client": "@" + client, "Agent": agent, "Channel": "Email", "ToAddress": "@" + to,
+            "Subject": "@" + subject, "Draft": draft, "Reasoning": reasoning, "Status": "Pending"}
+    return conn(SP, "HttpRequest", {"dataset": JOBS_SITE_AP, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{APPROVALS_LIST}')/items",
+                "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}, "parameters/body": body}, after)
+
 def teams(body, after):
     return conn(TM, "PostMessageToConversation", {"poster": "Flow bot", "location": "Chat with Flow bot", "body/recipient": ME, "body/messageBody": body}, after)
 
@@ -298,21 +311,19 @@ day_start = lambda x: f"ticks(startOfDay(convertFromUtc({x},'{TZ}')))"
 days = f"div(sub({day_start('utcNow()')},{day_start(I + '?[' + chr(39) + 'Created' + chr(39) + ']')}),864000000000)"
 f2_emails = {
     "1": ("Quick follow up from Mitch",
-          f"<p>Hi @{{{first}}},</p><p>Thanks again for reaching out yesterday. If it's easier to talk it through than type it out, grab a 20 minute slot here and we'll look at where the time is going:</p><p><a href=\"{BOOK}\">Book a 20 minute chat</a></p><p>No slides, no hard sell.</p>{SIG}"),
+          f"Hi @{{{first}}},\n\nThanks again for reaching out yesterday. If it's easier to talk it through than type it out, grab a 20 minute slot here and we'll look at where the time is going:\n{BOOK}\n\nNo slides, no hard sell.\n\n{SIG_TXT}"),
     "3": ("Still keen to help",
-          f"<p>Hi @{{{first}}},</p><p>Just checking this didn't get buried. Most owners I talk to have one or two jobs that eat hours every week, and they're usually quicker to fix than people expect.</p><p>If you want a straight answer on whether I can help, <a href=\"{BOOK}\">pick a time here</a>, or just reply to this email.</p>{SIG}"),
+          f"Hi @{{{first}}},\n\nJust checking this didn't get buried. Most owners I talk to have one or two jobs that eat hours every week, and they're usually quicker to fix than people expect.\n\nIf you want a straight answer on whether I can help, pick a time here: {BOOK}\nOr just reply to this email.\n\n{SIG_TXT}"),
     "7": ("Last one from me",
-          f"<p>Hi @{{{first}}},</p><p>I won't keep filling your inbox. If the timing isn't right, no worries at all.</p><p>Whenever you're ready, the <a href=\"{BOOK}\">booking link</a> is here, or reply and I'll get back to you.</p>{SIG}"),
+          f"Hi @{{{first}}},\n\nI won't keep filling your inbox. If the timing isn't right, no worries at all.\n\nWhenever you're ready, the booking link is here: {BOOK}\nOr reply and I'll get back to you.\n\n{SIG_TXT}"),
 }
 cases = {}
 for d, (subj, body) in f2_emails.items():
-    acts = {"Send_day_" + d: email(f"@{{{col(I,'Email')}}}", subj, body, {})}
+    # Draft only. Mitch approves in Mediawise Approvals; F11 sends. (SMS nudges will also go through Approvals once an SMS connector exists.)
+    acts = {"Draft_day_" + d: approval(col(I, "Email"), f"'{subj}'", body, f"{I}?['Title']", "Outreach", f"{I}?['ID']",
+                f"Lead has not booked a discovery call {d} day(s) after their enquiry. Standard day {d} follow up.", {})}
     if d == "7":
-        acts.update(sp_update_safe("Nurture", f"{I}?['ID']", [("Stage", "'Nurture'"), ("Next action date", local_date(30))], {"Send_day_7": ["Succeeded"]}))
-    if d == "3":
-        acts.update(sms_actions("Day3_sms", col(I, "Mobile"),
-            f"@{{concat('Hi ',{first},', Mitch from Mediawise Solutions here. Still keen to help with the admin eating your week. Book a quick chat: {BOOK} {SMS_STOP}')}}",
-            ["Send_day_3"]))
+        acts.update(sp_update_safe("Nurture", f"{I}?['ID']", [("Stage", "'Nurture'"), ("Next action date", local_date(30))], {"Draft_day_7": ["Succeeded"]}))
     cases["Day_" + d] = {"case": int(d), "actions": acts}
 f2_actions = column_map_actions({})
 f2_actions["Contacted_leads_not_booked"] = {"type": "Query", "runAfter": {"Get_pipeline_items": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']", "where": f"@and(equals(item()?[coalesce({M}?['Stage'],'__none__')],'Contacted'),empty(item()?[coalesce({M}?['Discovery date'],'__none__')]),not(empty(item()?[coalesce({M}?['Email'],'__none__')])))"}}
@@ -333,10 +344,11 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
     "expression": {"greater": ["@length(body('Find_matching_lead'))", 0]},
     "actions": {
         **sp_update_safe("Booked", f"{L3}?['ID']", [("Stage", "'Discovery booked'"), ("Discovery date", f"concat({T}?['start'],'Z')"), ("Next action date", f"formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'yyyy-MM-dd')")], {}),
-        "Send_prep_email": email(f"@{{{L3}?[coalesce({M}?['Email'],'__none__')]}}", "Before our chat",
-            f"<p>Hi @{{{lead_first}}},</p><p>Looking forward to our chat on @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')}} at @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')}}.</p><p>If you've got a minute beforehand, have a think about these three. No need to write anything down:</p><ol><li>What's the one job that eats the most hours in your week?</li><li>Roughly how many enquiries or jobs come through in a normal week?</li><li>Which systems do you run on now, for example Microsoft 365, Xero or a job system?</li></ol><p>That's it. See you then.</p>{SIG}",
+        "Draft_prep_email": approval(f"{L3}?[coalesce({M}?['Email'],'__none__')]", "'Before our chat'",
+            f"Hi @{{{lead_first}}},\n\nLooking forward to our chat on @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')}} at @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')}}.\n\nIf you've got a minute beforehand, have a think about these three. No need to write anything down:\n\n1. What's the one job that eats the most hours in your week?\n2. Roughly how many enquiries or jobs come through in a normal week?\n3. Which systems do you run on now, for example Microsoft 365, Xero or a job system?\n\nThat's it. See you then.\n\n{SIG_TXT}",
+            f"{L3}?['Title']", "Discovery prep", f"{L3}?['ID']", "Lead booked a discovery call. Standard prep email with the three questions.",
             {"Booked_save": ["Succeeded", "Failed"]}),
-        "Wait_until_30_minutes_before": {"type": "Wait", "runAfter": {"Send_prep_email": ["Succeeded"]}, "inputs": {"until": {"timestamp": f"@{{addMinutes(concat({T}?['start'],'Z'),-30)}}"}}},
+        "Wait_until_30_minutes_before": {"type": "Wait", "runAfter": {"Draft_prep_email": ["Succeeded", "Failed"]}, "inputs": {"until": {"timestamp": f"@{{addMinutes(concat({T}?['start'],'Z'),-30)}}"}}},
         "Remind_Mitch_in_Teams": teams(
             f"<p><b>Discovery call in 30 minutes: @{{{L3}?['Title']}}</b></p><p>@{{{L3}?[coalesce({M}?['Contact name'],'__none__')]}} | @{{{L3}?[coalesce({M}?['Mobile'],'__none__')]}} | @{{{L3}?[coalesce({M}?['Email'],'__none__')]}}</p><p>Industry: @{{{L3}?[coalesce({M}?['Industry'],'__none__')]}}<br>Biggest time drain: @{{{L3}?[coalesce({M}?['Biggest time drain'],'__none__')]}}<br>Source: @{{{L3}?[coalesce({M}?['Source'],'__none__')]}} @{{{L3}?[coalesce({M}?['Campaign'],'__none__')]}}<br>Notes: @{{{L3}?[coalesce({M}?['Notes'],'__none__')]}}</p>",
             {"Wait_until_30_minutes_before": ["Succeeded"]}),
@@ -480,13 +492,13 @@ f6["If_client_is_in_the_pipeline"] = {"type": "If", "runAfter": {"For_each_uploa
     "actions": upd_acts, "else": {"actions": new_acts}}
 first6 = f"coalesce({CN}?['first'],'there')"
 f6["If_access_is_missing"] = {"type": "If", "runAfter": {"If_client_is_in_the_pipeline": ["Succeeded", "Failed"]}, "expression": {"and": [{"equals": ["@outputs('Access_gaps')", True]}, {"equals": [f"@empty(trim(coalesce({EM},'')))", False]}]},
-    "actions": {"Email_client_the_access_list": email(f"@{{{EM}}}", "One thing before we kick off",
-        f"<p>Hi @{{{first6}}},</p><p>Thanks for filling in the onboarding form. That's most of the setup done.</p>"
-        f"<p>To get started I still need access to:</p><ul>@{{join(body('Missing_access_list'),'')}}</ul>"
-        f"@{{if(empty(trim(coalesce({NOACCESS},''))),'',concat('<p>You mentioned: ',{NOACCESS},'. Happy to talk that through on a quick call if it helps.</p>'))}}"
-        f"<p>Invite <b>{ME}</b> as a user on each one, then reply to this email and I'll take it from there.</p>{SIG}",
+    "actions": {"Draft_access_email": approval(EM, "'One thing before we kick off'",
+        f"Hi @{{{first6}}},\n\nThanks for filling in the onboarding form. That's most of the setup done.\n\nTo get started I still need access to:\n@{{join(body('Missing_access_list'),decodeUriComponent('%0A'))}}\n"
+        f"@{{if(empty(trim(coalesce({NOACCESS},''))),'',concat(decodeUriComponent('%0A'),'You mentioned: ',{NOACCESS},'. Happy to talk that through on a quick call if it helps.',decodeUriComponent('%0A')))}}"
+        f"\nInvite {ME} as a user on each one, then reply to this email and I'll take it from there.\n\n{SIG_TXT}",
+        f"coalesce({MATCH}?['Title'],'New client')", "Onboarding", f"coalesce({MATCH}?['ID'],0)", "Onboarding form came in with missing access. Standard access request.",
         {"Missing_access_list": ["Succeeded"]}),
-        "Missing_access_list": {"type": "Select", "runAfter": {}, "inputs": {"from": "@body('Missing_access')", "select": "@concat('<li>',item(),'</li>')"}}},
+        "Missing_access_list": {"type": "Select", "runAfter": {}, "inputs": {"from": "@body('Missing_access')", "select": "@concat('- ',item())"}}},
     "else": {"actions": {}}}
 cols_bad = "if(greater(length(body('Find_client_row')),0),body('Onboard_values'),body('NewClient_values'))"
 f6["Alert_Mitch_in_Teams"] = teams(

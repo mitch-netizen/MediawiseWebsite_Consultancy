@@ -98,7 +98,7 @@ Monthly subscriptions, `tax_behavior: exclusive`, GST added at checkout, busines
 - 29 Nov: the campaign line above is a decision only. No ads are known to be booked or running, so don't say they are starting. Draft plan awaiting Mitch's approval (proposes Meta, two bursts from 7 Dec): https://claude.ai/artifact/S1yumQz5tLkyHtYSDbZ5Hw
 - Final payment (50% at go live) is a Xero invoice from F8, with F7 ticking it paid. Deposits stay on Stripe.
 - Referral partners (accountants and bookkeepers): 10% of the setup price on a sold build. Draft terms before using.
-- SMS: Mitch is setting up the connector this week. Site wording keeps "email and SMS" until then.
+- SMS: provider is **Mobile Message** (API). Account username UzBH0Z; the password is entered by Mitch only, never stored in the repo or chat. Plan: a Power Platform custom connector (HTTP basic auth, Mitch types the credentials into the connection dialog) so flows and F11 can send SMS. SMS drafts go through Approvals (Channel SMS) like email. Site wording keeps "email and SMS" until it is live.
 - LinkedIn and Google profile links are in the footer and the organisation `sameAs` (26 Nov). A plain Google review link is still needed for F9.
 
 ### Website to do

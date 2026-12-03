@@ -3,7 +3,7 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
-Last updated 3 Dec 2026 (night).
+Last updated 4 Dec 2026 (morning).
 
 ## 1. Website (this repo)
 
@@ -48,6 +48,9 @@ Last updated 3 Dec 2026 (night).
 
 - 3 Dec 7:39am the users MediawiseSolutions1@ and notifications@ were deleted by mistake (thought to be extra licences). Effects: the shared Bookings page showed "Some error occurred" (site and outreach emails link to it) and shared mailbox sends failed.
 - Restored from Deleted users the same night. Both are **unlicensed and cost nothing**. Do NOT delete them: MediawiseSolutions1@ owns the booking page, notifications@ is a shared mailbox (Mitch has Send As and Full Access).
+- 4 Dec: re-imported with Update and switched back ON with the shared mailbox sender: F11, F2, F3, F6W. F9 and F10 NOT yet re-imported (F10 only emails Mitch; F9 still emails clients directly with an attachment, so it should move to Approvals first). F4 and F8 not imported.
+- 4 Dec: F2 (day 1, 3, 7 nudges), F3 (prep email), F6W (access request), and in the unimported Xero zips F4 (proposal follow ups) and F8 (go live how-to) now write a Pending row to Mediawise Approvals instead of emailing. Still emailing clients directly: F9 results report, and the Xero invoice that F8 emails from Xero. F4's alert text still mentions Jotform Sign: decide how agreements are signed (Xero online quote acceptance is the simplest).
+- 4 Dec: Power Automate flagged the Xero Magnetism connection as needing reauthentication (affects F7 live, and F4, F8). Mitch must reauthenticate it.
 - Booking page works again. `SENDER` in `ops/flows/build.py` is set back to notifications@mediawisesolutions.au (Reply To Mitch). Zips rebuilt but NOT yet imported: until each flow is re-imported with Update (and switched back ON), it still sends from Mitch's mailbox. Send As can take up to an hour to apply.
 
 ### Agents (started 3 Dec night)

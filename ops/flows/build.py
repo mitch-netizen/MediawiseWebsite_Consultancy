@@ -47,8 +47,8 @@ LIST = "Mediawise Pipeline"
 ME = "mitch@mediawisesolutions.au"
 BOOK = "https://bookings.cloud.microsoft/book/MediawiseSolutions1@mediawisesolutions.au/"
 SP, TM, OL = "shared_sharepointonline", "shared_teams", "shared_office365"
-XR, TW, CS = "shared_xeroaccountingmagnet", "shared_twilio", "shared_clicksendsms"
-NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Accounting - Magnetism", TW: "Twilio", CS: "ClickSend SMS"}
+XR, TW, CS = "shared_xeromediawise", "shared_twilio", "shared_clicksendsms"
+NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Mediawise", TW: "Twilio", CS: "ClickSend SMS"}
 SMS_API = {"twilio": TW, "clicksend": CS}.get(SMS_PROVIDER)
 assert SMS_PROVIDER in (None, "twilio", "clicksend"), "SMS_PROVIDER must be None, 'twilio' or 'clicksend'"
 if SMS_PROVIDER == "twilio":

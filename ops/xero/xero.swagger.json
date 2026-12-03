@@ -1,0 +1,254 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Xero Mediawise",
+    "description": "Small Xero Accounting API connector for Mediawise flows: contacts, quotes, invoices.",
+    "version": "1.0"
+  },
+  "host": "api.xero.com",
+  "basePath": "/api.xro/2.0",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/Contacts": {
+      "get": {
+        "operationId": "GetContacts",
+        "summary": "Get contacts",
+        "parameters": [
+          {
+            "name": "xero-tenant-id",
+            "in": "header",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Xero tenant ID",
+            "description": "Mediawise Solutions: df0ff73d-d175-4c60-bc49-4097e1191771",
+            "default": "df0ff73d-d175-4c60-bc49-4097e1191771",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "where",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "description": "Xero where filter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "CreateContacts",
+        "summary": "Create contacts",
+        "parameters": [
+          {
+            "name": "xero-tenant-id",
+            "in": "header",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Xero tenant ID",
+            "description": "Mediawise Solutions: df0ff73d-d175-4c60-bc49-4097e1191771",
+            "default": "df0ff73d-d175-4c60-bc49-4097e1191771",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/Quotes": {
+      "post": {
+        "operationId": "CreateQuotes",
+        "summary": "Create quotes",
+        "parameters": [
+          {
+            "name": "xero-tenant-id",
+            "in": "header",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Xero tenant ID",
+            "description": "Mediawise Solutions: df0ff73d-d175-4c60-bc49-4097e1191771",
+            "default": "df0ff73d-d175-4c60-bc49-4097e1191771",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/Invoices": {
+      "get": {
+        "operationId": "GetInvoices",
+        "summary": "Get invoices",
+        "parameters": [
+          {
+            "name": "xero-tenant-id",
+            "in": "header",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Xero tenant ID",
+            "description": "Mediawise Solutions: df0ff73d-d175-4c60-bc49-4097e1191771",
+            "default": "df0ff73d-d175-4c60-bc49-4097e1191771",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "where",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "description": "Xero where filter"
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "description": "Order by"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "CreateInvoices",
+        "summary": "Create invoices",
+        "parameters": [
+          {
+            "name": "xero-tenant-id",
+            "in": "header",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Xero tenant ID",
+            "description": "Mediawise Solutions: df0ff73d-d175-4c60-bc49-4097e1191771",
+            "default": "df0ff73d-d175-4c60-bc49-4097e1191771",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/Invoices/{InvoiceID}/Email": {
+      "post": {
+        "operationId": "EmailInvoice",
+        "summary": "Email an invoice",
+        "parameters": [
+          {
+            "name": "xero-tenant-id",
+            "in": "header",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Xero tenant ID",
+            "description": "Mediawise Solutions: df0ff73d-d175-4c60-bc49-4097e1191771",
+            "default": "df0ff73d-d175-4c60-bc49-4097e1191771",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "InvoiceID",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": false,
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  },
+  "securityDefinitions": {
+    "oauth2": {
+      "type": "oauth2",
+      "flow": "accessCode",
+      "authorizationUrl": "https://login.xero.com/identity/connect/authorize",
+      "tokenUrl": "https://identity.xero.com/connect/token",
+      "scopes": {
+        "offline_access": "Stay connected",
+        "accounting.contacts": "Contacts",
+        "accounting.invoices": "Invoices and quotes"
+      }
+    }
+  },
+  "security": [
+    {
+      "oauth2": [
+        "offline_access",
+        "accounting.contacts",
+        "accounting.invoices"
+      ]
+    }
+  ]
+}

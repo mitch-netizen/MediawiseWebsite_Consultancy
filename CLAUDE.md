@@ -3,7 +3,7 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
-Last updated 4 Dec 2026 (morning).
+Last updated 4 Dec 2026.
 
 ## 1. Website (this repo)
 
@@ -52,6 +52,11 @@ Last updated 4 Dec 2026 (morning).
 - 4 Dec: F2 (day 1, 3, 7 nudges), F3 (prep email), F6W (access request), and in the unimported Xero zips F4 (proposal follow ups) and F8 (go live how-to) now write a Pending row to Mediawise Approvals instead of emailing. Still emailing clients directly: F9 results report, and the Xero invoice that F8 emails from Xero. F4's alert text still mentions Jotform Sign: decide how agreements are signed (Xero online quote acceptance is the simplest).
 - 4 Dec: Power Automate flagged the Xero Magnetism connection as needing reauthentication (affects F7 live, and F4, F8). Mitch must reauthenticate it.
 - Booking page works again. `SENDER` in `ops/flows/build.py` is set back to notifications@mediawisesolutions.au (Reply To Mitch). Zips rebuilt but NOT yet imported: until each flow is re-imported with Update (and switched back ON), it still sends from Mitch's mailbox. Send As can take up to an hour to apply.
+
+### Xero without Magnetism (4 Dec)
+
+- Magnetism is too expensive. Replacement: custom connector "Xero Mediawise" from `ops/xero/xero.swagger.json` (OAuth 2.0, scopes offline_access, accounting.contacts, accounting.invoices; quotes sit under invoices). Xero's Free single organisation plan is $0 (1,000 calls a day, 5 GB), see developer.xero.com/single-org-app-pricing. Mitch creates the Xero app and types client id and secret himself.
+- `ops/flows/xero_flows.py` now calls the connector (operations GetContacts, CreateContacts, CreateQuotes, GetInvoices, CreateInvoices, EmailInvoice); `XR` in build.py is `shared_xeromediawise`, which must be checked against the real connector id after it is created. Zips rebuilt, NOT imported. F7 live still uses Magnetism until then.
 
 ### Agents (started 3 Dec night)
 

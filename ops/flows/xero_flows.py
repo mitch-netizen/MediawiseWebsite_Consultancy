@@ -1,5 +1,6 @@
+import re
 # =====================================================================================================
-# XERO FLOWS (F4, F7, F8). NEEDS THE MAGNETISM XERO CONNECTOR ("Xero Accounting - Magnetism").
+# XERO FLOWS (F4, F7, F8). USE THE CUSTOM CONNECTOR "Xero Mediawise" (ops/xero/xero.swagger.json), free Xero plan.
 # This file is run by build.py only when you pass --xero. It shares build.py's helpers and settings.
 #
 # STATUS: written but never imported or run, because the connector is not connected yet.
@@ -18,21 +19,32 @@ ONE_AT_A_TIME = {"runtimeConfiguration": {"concurrency": {"runs": 1}}}
 QUOTE_STATUS = "DRAFT"   # DRAFT: Mitch checks the quote in Xero first. Use "SENT" only once happy with it.
 
 
+XERO_OPS = {("GET", "/Contacts"): "GetContacts", ("POST", "/Contacts"): "CreateContacts", ("POST", "/Quotes"): "CreateQuotes",
+            ("GET", "/Invoices"): "GetInvoices", ("POST", "/Invoices"): "CreateInvoices"}
+
+
 def xr(method, uri, body, after, retry=False):
-    """One Xero API call via Magnetism. The reply text is at body('<action>')?['body'] (a JSON string)."""
-    # Magnetism only accepts the full Accounting API address, so every path is prefixed here.
-    if uri.startswith("@"):
-        uri = "@concat('" + XERO_API + "'," + uri[1:] + ")"
+    """One Xero API call through the custom connector "Xero Mediawise" (ops/xero/xero.swagger.json)."""
+    p = {"xero-tenant-id": XERO_TENANT_ID}
+    raw = uri[1:] if uri.startswith("@") else "'" + uri + "'"
+    if "/Email" in raw:
+        op = "EmailInvoice"
+        m = re.search(r"concat\('/Invoices/',(.*),'/Email'\)$", raw)
+        p["InvoiceID"] = "@" + m.group(1)
     else:
-        uri = XERO_API + uri
-    # Parameter names confirmed 28 Nov from the code view of a working Magnetism action:
-    # body/method, body/uri, body/headers (list of name/value pairs), body/body (text).
-    headers = [{"name": "Accept", "value": "application/json"}]
-    p = {"xero-tenant-id": XERO_TENANT_ID, "body/method": method, "body/uri": uri, "body/headers": headers}
+        path = uri if not uri.startswith("@") else "/" + re.search(r"concat\('/(\w+)", uri).group(1)
+        path = path.split("?")[0]
+        op = XERO_OPS[(method, path)]
+        if "?where=" in uri:   # contact lookup: the where text is built by the caller
+            p["where"] = "@" + re.search(r"encodeUriComponent\((.*)\)\)$", raw).group(1) if uri.startswith("@") else None
+        if "Invoices?where" in uri:
+            p["where"] = 'Status=="PAID" AND Type=="ACCREC"'
+            p["order"] = "UpdatedDateUTC DESC"
     if body is not None:
-        headers.append({"name": "Content-Type", "value": "application/json"})
-        p["body/body"] = body
-    action = conn(XR, "send-http-request", p, after)
+        p["body"] = body[len("@string("):-1] if body.startswith("@string(") else body
+        p["body"] = "@" + p["body"] if not p["body"].startswith("@") else p["body"]
+    p = {k: v for k, v in p.items() if v is not None}
+    action = conn(XR, op, p, after)
     if not retry:
         # Fail fast so the run history shows why. A retried POST could also create a second quote or invoice.
         action["inputs"]["retryPolicy"] = {"type": "none"}

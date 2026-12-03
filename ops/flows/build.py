@@ -505,6 +505,34 @@ f6["If_answers_came_through_blank"] = {"type": "If", "runAfter": {"Alert_Mitch_i
 package("F6_Mediawise_Onboarding_received.zip", "F6 Mediawise Onboarding received", "Jotform onboarding form: client folder, uploads, pipeline to Onboarding, access check",
         {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f6, [SP, TM, OL])
 
+# ---------------- F6W Onboarding from the website form (replaces the Jotform onboarding form) ----------------
+# Same flow as F6. The site form posts { answers } here, and the first two steps rebuild the answers in the shape
+# the Jotform version expected, so every later step is shared and unchanged.
+import copy
+def wo(k):
+    return f"coalesce(triggerBody()?['answers']?['{k}'],'')"
+_ko = "triggerBody()?['answers']?['kickoff']"
+def _setp(base, pairs):
+    e = base
+    for k, v in pairs:
+        e = f"setProperty({e},'{k}',{v})"
+    return e
+_obj = _setp("json('{}')", [
+    ("q3_textbox1", wo("business")),
+    ("q4_fullname2", _setp("json('{}')", [("first", wo("first")), ("last", wo("last"))])),
+    ("q5_email3", wo("email")),
+    ("q6_phone4", _setp("json('{}')", [("full", wo("mobile"))])),
+    ("q7_textarea5", wo("alerts")), ("q9_checkbox7", wo("used")), ("q10_textbox8", wo("sysnames")),
+    ("q12_checkbox10", wo("access")), ("q13_textarea11", wo("noaccess")), ("q15_textbox13", wo("hours")),
+    ("q16_dropdown14", wo("reply")), ("q17_textarea15", wo("nums")),
+    ("q22_preferredKickoff", f"if(empty({_ko}),json('{{}}'),{_setp(chr(106)+'son(' + chr(39) + '{}' + chr(39) + ')', [('year', f'substring({_ko},0,4)'), ('month', f'int(substring({_ko},5,2))'), ('day', f'int(substring({_ko},8,2))'), ('timeInput', f'substring({_ko},11,5)'), ('ampm', chr(39)+chr(39))])})"),
+])
+f6w = copy.deepcopy(f6)
+f6w["Raw_request"]["inputs"] = "@string(triggerBody())"
+f6w["Parse_Jotform_submission"]["inputs"] = "@" + _obj
+package("F6W_Mediawise_Onboarding_website.zip", "F6W Mediawise Onboarding website", "Website onboarding form: client folder, pipeline to Onboarding, access check",
+        {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f6w, [SP, TM, OL])
+
 # ---------------- F9 Results report ----------------
 V9 = "body('Get_pipeline_items')?['value']"
 C = lambda it, t: f"{it}?[coalesce({M}?['{t}'],'__none__')]"

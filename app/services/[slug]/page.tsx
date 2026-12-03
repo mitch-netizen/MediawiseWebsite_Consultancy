@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { areas, offers, aud, BOOKING_URL, SITE_URL } from "../../lib/content";
+import { areas, offers, aud, BOOK_PATH, SITE_URL } from "../../lib/content";
 import { pageMeta } from "../../lib/seo";
 import JsonLd from "../../components/JsonLd";
 import CtaBand from "../../components/CtaBand";
@@ -63,7 +63,7 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
             <h1>{a.headline}</h1>
             <p className="lead">{a.intro}</p>
             <div className="btn-row">
-              <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a 20 minute chat<span className="sr-only"> (opens in a new tab)</span></a>
+              <a className="btn btn-primary" href={BOOK_PATH}>Book a 20 minute chat</a>
             </div>
           </div>
           <div className="area-art"><Emblem tone={a.tone} /></div>

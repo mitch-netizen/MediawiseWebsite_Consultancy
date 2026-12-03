@@ -61,8 +61,8 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
       // Cloudflare's reason codes (for example invalid-input-secret) are safe to return and make set up problems obvious.
       return json({ ok: false, error: "check_failed", detail: vr["error-codes"] || [], action: vr.action, hostname: vr.hostname }, 403);
     }
-  } catch {
-    return json({ ok: false, error: "check_failed" }, 403);
+  } catch (e) {
+    return json({ ok: false, error: "check_failed", detail: ["verify_exception"], message: String((e as Error)?.message || e) }, 403);
   }
 
   if (!env.ENQUIRY_FLOW_URL) return json({ ok: false, error: "not_configured" }, 503);

@@ -344,7 +344,7 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
         # Fallback (3 Dec): someone booked the 20 minute chat without sending the enquiry form and has no pipeline row at all.
         # Existing clients already have a row (any stage), so they are left alone. Other calendar events are ignored by the subject check.
         "Guest_emails": {"type": "Query", "runAfter": {}, "inputs": {"from": f"@split(concat(coalesce({T}?['requiredAttendees'],''),';',coalesce({T}?['optionalAttendees'],'')),';')",
-            "where": "@and(not(empty(trim(item()))),not(contains(toLower(item()),'mediawisesolutions')))"}},
+            "where": "@and(not(empty(trim(item()))),not(contains(createArray('mitch@mediawisesolutions.au','mitch@mediawisesolutions.com.au','mediawisesolutions1@mediawisesolutions.au'),toLower(trim(item())))))"}},
         "Any_row_for_guest": {"type": "Query", "runAfter": {"Guest_emails": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
             "where": f"@and(not(empty(item()?[coalesce({M}?['Email'],'__none__')])),contains(toLower(concat(coalesce({T}?['requiredAttendees'],''),';',coalesce({T}?['optionalAttendees'],''))),toLower(item()?[coalesce({M}?['Email'],'__none__')])))"}},
         "If_booked_without_form": {"type": "If", "runAfter": {"Any_row_for_guest": ["Succeeded"]},

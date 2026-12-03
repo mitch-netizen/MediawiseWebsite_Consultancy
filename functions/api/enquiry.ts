@@ -1,0 +1,62 @@
+// Cloudflare Pages Function: receives the website enquiry, checks it, and passes it to the Power Automate flow.
+// The flow address is a secret (it carries its own signature), so it lives only in the Cloudflare Pages environment
+// variable ENQUIRY_FLOW_URL and never in the repo or the browser.
+
+type Env = { ENQUIRY_FLOW_URL?: string; TURNSTILE_SECRET?: string };
+type Ctx = { request: Request; env: Env };
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+const ALLOWED_ORIGINS = [
+  "https://mediawisesolutions.au",
+  "https://www.mediawisesolutions.au",
+];
+
+export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
+  const origin = request.headers.get("Origin") || "";
+  // Allow the live site and Cloudflare preview addresses for this project.
+  const okOrigin = ALLOWED_ORIGINS.includes(origin) || /^https:\/\/([a-z0-9-]+\.)?mediawisewebsite-consultancy\.pages\.dev$/.test(origin);
+  if (!okOrigin) return json({ ok: false }, 403);
+
+  const text = await request.text();
+  if (text.length > 20000) return json({ ok: false }, 413);
+
+  let data: { answers?: Record<string, unknown>; tracking?: Record<string, unknown>; website?: string; token?: string };
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return json({ ok: false }, 400);
+  }
+
+  // Honeypot filled: pretend it worked so bots move on.
+  if (data.website) return json({ ok: true });
+
+  const a = data.answers || {};
+  const email = String(a.email || "");
+  const mobile = String(a.mobile || "");
+  if (!a.name || !a.business || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^04\d{8}$/.test(mobile)) {
+    return json({ ok: false, error: "invalid" }, 422);
+  }
+
+  // Turnstile: when a secret is configured, every submission needs a valid token.
+  if (env.TURNSTILE_SECRET) {
+    const form = new FormData();
+    form.append("secret", env.TURNSTILE_SECRET);
+    form.append("response", String(data.token || ""));
+    const ip = request.headers.get("CF-Connecting-IP");
+    if (ip) form.append("remoteip", ip);
+    const v = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    const vr = (await v.json()) as { success?: boolean };
+    if (!vr.success) return json({ ok: false, error: "check_failed" }, 403);
+  }
+
+  if (!env.ENQUIRY_FLOW_URL) return json({ ok: false, error: "not_configured" }, 503);
+
+  const res = await fetch(env.ENQUIRY_FLOW_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answers: a, tracking: data.tracking || {}, receivedAt: new Date().toISOString() }),
+  });
+  return res.ok || res.status === 202 ? json({ ok: true }) : json({ ok: false }, 502);
+}

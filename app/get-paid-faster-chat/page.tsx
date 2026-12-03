@@ -101,7 +101,7 @@ export default function GetPaidFasterChat() {
           <div id="details" className="card featured">
             <h3>Send me a few details</h3>
             <p>Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
-            <EnquiryForm title="Enquiry form" />
+            <EnquiryForm />
           </div>
         </div>
       </section>

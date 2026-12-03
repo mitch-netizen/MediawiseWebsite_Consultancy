@@ -223,6 +223,73 @@ f1_actions["If_answers_came_through_blank"] = {"type": "If", "runAfter": {"Alert
 package("F1_Mediawise_New_lead.zip", "F1 Mediawise New lead", "Jotform enquiry to Mediawise Pipeline list and Teams alert",
         {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f1_actions, [SP, TM, OL] + SMS_APIS)
 
+# ---------------- F1W Website enquiry (replaces the Jotform F1 once the on-site form is live) ----------------
+# The site form posts to a Cloudflare function, which checks it and forwards { answers, tracking } here.
+# Same pipeline row and Teams alert as F1, plus the diagnostic answers and the hidden tracking details.
+LIST_GUID = "1cfc97f6-52fd-4c4d-8f87-e5f9a4961d05"   # Mediawise Pipeline list id (not a secret)
+def wa(k):   # answer
+    return f"coalesce(triggerBody()?['answers']?['{k}'],'')"
+def wt(k):   # tracking detail
+    return f"coalesce(triggerBody()?['tracking']?['{k}'],'')"
+def one_line(x):   # safe to place inside a JSON string in the Teams card
+    return "replace(replace(replace(replace(string(" + x + "),'\\','/'),'\"',''''),decodeUriComponent('%0A'),' '),decodeUriComponent('%0D'),' ')"
+SOURCES = f"join(coalesce(triggerBody()?['answers']?['sources'],json('[]')),'; ')"
+FOLLOW = [("calls_missed", "Calls unanswered a week"), ("reply_speed", "Web or email reply speed"), ("accounting_which", "Accounting software"),
+          ("f1_afterhours", "Auto reply after hours"), ("f1_logged", "Enquiries logged in one place"),
+          ("f2_template", "Quotes from a template"), ("f2_visit", "Quotes need a visit first"),
+          ("f3_overdue", "Invoices unpaid past 30 days"), ("f3_reminders", "Overdue reminders automatic"),
+          ("f4_email", "Client details by email"), ("f4_agreement", "Client signs before work"),
+          ("f5_one_place", "Numbers tracked in one place"), ("f5_others", "Others need the numbers"), ("unsure_hurts", "Costs the most")]
+NOTE = "concat(" + ",".join(f"if(empty({wa(k)}),'',concat('{lbl}: ',{wa(k)},decodeUriComponent('%0A')))" for k, lbl in FOLLOW) + \
+       f",if(empty({wt('ref')}),'',concat('Referral code: ',{wt('ref')},decodeUriComponent('%0A'))),if(empty({wt('utm_content')}),'',concat('Ad: ',{wt('utm_content')},decodeUriComponent('%0A'))),'Landing page: ',{wt('landing_page')},decodeUriComponent('%0A'),'Came from: ',{wt('referrer')})"
+fw_pairs = [
+    ("Title", wa("business")), ("Business name", wa("business")), ("Contact name", wa("name")), ("Email", wa("email")), ("Mobile", wa("mobile")),
+    ("Industry", wa("industry")),
+    ("Source", f"if(not(empty({wt('utm_source')})),{wt('utm_source')},if(not(empty({wt('ref')})),'referral','website'))"),
+    ("Campaign", wt("utm_campaign")),
+    ("Biggest time drain", f"if(empty({wa('unsure_hurts')}),{wa('first_fix')},{wa('unsure_hurts')})"),
+    ("Offer interest", wa("first_fix")),
+    ("Stage", "'Contacted'"), ("Next action date", local_date(1)),
+    ("Team size", wa("team")), ("Enquiry sources", SOURCES), ("Quote time", wa("quote_time")), ("Invoice chasing", wa("invoice_chasing")),
+    ("Accounting software", wa("accounting")), ("Missed enquiries", wa("miss_enquiries")), ("Retype details", wa("retype_details")),
+    ("Onboarding varies", wa("onboarding_varies")), ("Know numbers", wa("know_numbers")), ("Call OK", wa("call_ok")),
+    ("GA client ID", wt("ga_client_id")), ("Notes", NOTE),
+]
+fw_expected = [t for t, _ in fw_pairs if t not in ("Title", "Business name")]
+fw = column_map_actions({})
+fw.pop("Get_pipeline_items")
+fa, last, body = safe_fields("Lead", fw_pairs, {"Column_map": ["Succeeded"]})
+fw.update(fa)
+fw["Create_pipeline_item"] = conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{LIST}')/items", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}, "parameters/body": body}, {last: ["Succeeded"]})
+fw["Columns_not_found"] = {"type": "Query", "runAfter": {"Create_pipeline_item": ["Succeeded", "Failed", "Skipped"]}, "inputs": {"from": "@createArray(" + ",".join(f"'{t}'" for t in fw_expected) + ")", "where": f"@empty({M}?[item()])"}}
+ITEM_ID = "coalesce(body('Create_pipeline_item')?['Id'],body('Create_pipeline_item')?['d']?['Id'],'')"
+SRC_TXT = "concat(" + wt("utm_source") + ",' '," + wt("utm_campaign") + ")"
+CARD = {"type": "AdaptiveCard", "version": "1.4",
+    "body": [
+        {"type": "TextBlock", "size": "Large", "weight": "Bolder", "text": f"New enquiry: @{{{one_line(wa('business'))}}}"},
+        {"type": "FactSet", "facts": [
+            {"title": "Contact", "value": f"@{{{one_line(wa('name'))}}}"},
+            {"title": "Mobile", "value": f"@{{{one_line(wa('mobile'))}}}"},
+            {"title": "Email", "value": f"@{{{one_line(wa('email'))}}}"},
+            {"title": "Fix first", "value": f"@{{{one_line(wa('first_fix'))}}}"},
+            {"title": "Call this week", "value": f"@{{{one_line(wa('call_ok'))}}}"},
+            {"title": "Source", "value": "@{" + one_line(SRC_TXT) + "}"},
+        ]},
+        {"type": "TextBlock", "wrap": True, "text": "@{if(equals(actions('Create_pipeline_item')?['status'],'Succeeded'),'Added to the pipeline as Contacted.','The pipeline row was NOT created. Add this lead by hand.')}"},
+    ],
+    "actions": [{"type": "Action.OpenUrl", "title": "Open pipeline item",
+                 "url": f"{SITE}/_layouts/15/listform.aspx?PageType=4&ListId={LIST_GUID}&ID=@{{{ITEM_ID}}}"}]}
+fw["Alert_Mitch_in_Teams"] = conn(TM, "PostCardToConversation", {"poster": "Flow bot", "location": "Chat with Flow bot", "body/recipient": ME, "body/messageBody": json.dumps(CARD)}, {"Columns_not_found": ["Succeeded", "Failed", "Skipped"]})
+fw["Note_missing_columns"] = {"type": "If", "runAfter": {"Alert_Mitch_in_Teams": ["Succeeded", "Failed"]},
+    "expression": {"equals": ["@empty(body('Columns_not_found'))", False]},
+    "actions": {"Tell_Mitch_in_Teams": teams("<p><b>Fix your list:</b> these Pipeline columns were not found, so they were skipped: @{join(body('Columns_not_found'),', ')}</p>", {})},
+    "else": {"actions": {}}}
+fw.update(sms_actions("Lead_sms", wa("mobile"),
+    f"@{{concat('Hi ',first(split({wa('name')},' ')),', thanks for getting in touch. It is Mitch from Mediawise Solutions. Grab a 20 minute chat here: {BOOK} {SMS_STOP}')}}",
+    ["Create_pipeline_item"]))
+package("F1W_Mediawise_Website_enquiry.zip", "F1W Mediawise Website enquiry", "On-site enquiry form to Mediawise Pipeline list and Teams card",
+        {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, fw, [SP, TM] + SMS_APIS)
+
 # ---------------- F2 Lead nudge ----------------
 I = "items('For_each_lead')"
 first = f"first(split(coalesce({col(I,'Contact name')},'there'),' '))"

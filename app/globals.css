@@ -290,6 +290,24 @@ td a { color: var(--teal-ink); font-weight: 600; }
 /* Form embed */
 .form-embed { width: 100%; min-height: 1150px; border: 0; background: var(--white); border-radius: 4px; }
 
+/* On-site enquiry form */
+.enquiry { background: var(--white); border: 1px solid var(--rule); border-radius: 4px; padding: 32px; }
+.enq-q { margin: 0 0 24px; }
+.enq-q label, .enq-q legend { display: block; font-weight: 600; color: var(--ink); margin: 0 0 8px; padding: 0; }
+.enq-q fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.enq-q input[type="text"], .enq-q input[type="email"], .enq-q input[type="tel"] { width: 100%; font: inherit; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: var(--white); color: var(--ink); }
+.enq-q input[aria-invalid="true"], .enq-q fieldset[aria-invalid="true"] { border-color: #b42318; }
+.enq-opts { display: flex; flex-wrap: wrap; gap: 10px; }
+.enq-opt { display: flex; align-items: center; gap: 10px; font-weight: 400 !important; border: 1px solid var(--rule); border-radius: 4px; padding: 12px 18px; line-height: 1.3; margin: 0 !important; cursor: pointer; }
+.enq-opt:has(input:checked) { border-color: var(--teal-ink); background: rgba(2, 216, 190, 0.1); }
+.enq-opt input { accent-color: var(--teal-ink); width: 18px; height: 18px; margin: 0; flex: none; }
+.enq-yn .enq-opt { min-width: 104px; justify-content: center; }
+@media (max-width: 640px) { .enquiry { padding: 20px; } .enq-opt { width: 100%; } .enq-yn .enq-opt { width: auto; flex: 1; } }
+.enq-err { color: #b42318; font-size: 14px; margin: 6px 0 0; }
+.enq-honey { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.enquiry button[type="submit"] { margin-top: 8px; }
+.enq-done { padding: 32px; }
+
 /* Footer */
 .site-footer { background: var(--navy-deep); padding: 72px 0 40px; }
 .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 40px; }

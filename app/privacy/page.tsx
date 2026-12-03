@@ -35,11 +35,11 @@ export default function Privacy() {
         <h2>Who sees it</h2>
         <p>I do not sell personal information. It is held and processed by the service providers I use to run the business, who may store it outside Australia, including in the United States:</p>
         <ul>
-          <li>Jotform (enquiry and onboarding forms)</li>
+          <li>Jotform (client onboarding forms)</li>
           <li>Microsoft 365 (email, calendar, Outlook Bookings, Teams, OneDrive and SharePoint lists)</li>
           <li>Stripe (deposit and care plan payments; I never see your card number)</li>
           <li>Xero (invoicing and accounts)</li>
-          <li>Cloudflare (website hosting and security)</li>
+          <li>Cloudflare (website hosting, the enquiry form&apos;s spam check and security)</li>
           <li>Google and Meta (website analytics and advertising measurement, where used)</li>
         </ul>
         <p>I may also disclose information where the law requires it, or with your consent.</p>

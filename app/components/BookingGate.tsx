@@ -9,7 +9,7 @@ export default function BookingGate() {
   const [choice, setChoice] = useState<"new" | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
   return (
-    <div id="book">
+    <div id="book" style={{ scrollMarginTop: 100 }}>
       <div className="card featured">
         <h2 className="h3-style">Book a 20 minute chat</h2>
         <p style={{ fontWeight: 600 }}>Have we worked together before?</p>

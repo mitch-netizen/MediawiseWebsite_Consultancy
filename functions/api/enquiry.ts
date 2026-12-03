@@ -56,9 +56,10 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
       signal: AbortSignal.timeout(10000),
     });
     if (!v.ok) throw new Error("siteverify " + v.status);
-    const vr = (await v.json()) as { success?: boolean; action?: string; hostname?: string };
+    const vr = (await v.json()) as { success?: boolean; action?: string; hostname?: string; "error-codes"?: string[] };
     if (!vr.success || vr.action !== "enquiry" || !vr.hostname || !hostOk(vr.hostname)) {
-      return json({ ok: false, error: "check_failed" }, 403);
+      // Cloudflare's reason codes (for example invalid-input-secret) are safe to return and make set up problems obvious.
+      return json({ ok: false, error: "check_failed", detail: vr["error-codes"] || [], action: vr.action, hostname: vr.hostname }, 403);
     }
   } catch {
     return json({ ok: false, error: "check_failed" }, 403);

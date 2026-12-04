@@ -8,6 +8,9 @@ PREFIX = "mws"
 # and the retired Jotform flows (F1, F6).
 SKIP = ("F1_", "F6_", "F1W_", "F6W_", "F12_")
 SOL = [p for p in PKGS if not os.path.basename(p[0]).startswith(SKIP)]
+ONLY = os.environ.get("SOL_ONLY")   # e.g. SOL_ONLY=F13_ builds a small solution with just that flow
+if ONLY:
+    SOL = [p for p in SOL if os.path.basename(p[0]).startswith(ONLY)]
 apis = list(dict.fromkeys(a for p in SOL for a in p[3]))
 refname = {a: f"{PREFIX}_{a.replace('shared_', 'shared').replace('-', '').replace('_', '')[:40]}" for a in apis}
 refname = {a: f"{PREFIX}_" + "".join(ch for ch in a if ch.isalnum()).lower()[:40] for a in apis}
@@ -31,7 +34,7 @@ solxml = ('<?xml version="1.0" encoding="utf-8"?><ImportExportXml version="9.2.0
           f'<EMailAddress xsi:nil="true"></EMailAddress><SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl><CustomizationPrefix>{PREFIX}</CustomizationPrefix><CustomizationOptionValuePrefix>72415</CustomizationOptionValuePrefix><Addresses><Address><AddressNumber>1</AddressNumber><AddressTypeCode>1</AddressTypeCode></Address></Addresses></Publisher>'
           f'<RootComponents>{"".join(roots)}</RootComponents><MissingDependencies /></SolutionManifest></ImportExportXml>')
 ctypes = '<?xml version="1.0" encoding="utf-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/octet-stream" /><Default Extension="json" ContentType="application/octet-stream" /></Types>'
-zp = os.path.join(OUT, "xero", "Mediawise_Xero_flows_solution.zip")
+zp = os.path.join(OUT, "xero", f"Mediawise_{ONLY.rstrip(chr(95))}_only_solution.zip" if ONLY else "Mediawise_Xero_flows_solution.zip")
 with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("[Content_Types].xml", ctypes); z.writestr("solution.xml", solxml); z.writestr("customizations.xml", custom)
     for k, v in files.items(): z.writestr(k, v)

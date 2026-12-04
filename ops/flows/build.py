@@ -51,7 +51,7 @@ XR, TW, CS = "shared_xero-20mediawise-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c", "s
 # Mobile Message custom connector (ops/sms/mobilemessage.swagger.json). The id is only known once the connector exists:
 # read it from the connection details page URL, then pass it as MM_ID=... when building, or paste it here.
 MM = os.environ.get("MM_ID", "shared_mobile-20message-20sms-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c")
-MM_SENDER = ""   # Approved sender ID in Mobile Message. Blank uses the account default sender.
+MM_SENDER = "61420166136"   # Mobile Message sender number (required by their API)
 NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Mediawise", TW: "Twilio", CS: "ClickSend SMS", MM: "Mobile Message SMS"}
 SMS_API = {"twilio": TW, "clicksend": CS}.get(SMS_PROVIDER)
 assert SMS_PROVIDER in (None, "twilio", "clicksend"), "SMS_PROVIDER must be None, 'twilio' or 'clicksend'"

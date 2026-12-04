@@ -4,7 +4,7 @@ import uuid, zipfile, json, os
 from xml.sax.saxutils import escape
 
 PREFIX = "mws"
-SOL = [p for p in PKGS if p[0].startswith("xero/")]
+SOL = [p for p in PKGS if p[0].startswith("xero/") or p[0].startswith("F9_")]   # F9 is here because the admin disabled legacy package import
 apis = list(dict.fromkeys(a for p in SOL for a in p[3]))
 refname = {a: f"{PREFIX}_{a.replace('shared_', 'shared').replace('-', '').replace('_', '')[:40]}" for a in apis}
 refname = {a: f"{PREFIX}_" + "".join(ch for ch in a if ch.isalnum()).lower()[:40] for a in apis}

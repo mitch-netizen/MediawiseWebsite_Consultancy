@@ -268,3 +268,23 @@ package("xero/F13_Mediawise_Send_approved_SMS.zip", "F13 Mediawise Send approved
             "runtimeConfiguration": {"concurrency": {"runs": 1}},
             "inputs": {"host": {"connectionName": SP, "operationId": "GetOnUpdatedItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": JOBS_SITE, "table": APPROVALS_ID}, "authentication": "@parameters('$authentication')"}}},
         f13, [SP, TM, MM])
+
+
+# ---------------- F14 Lead first text (4 Dec) ----------------
+# Package import of flows is disabled by the admin, so F1W (HTTP trigger, URL held in Cloudflare) is left alone.
+# This flow watches the Pipeline list instead: a new Contacted row with a mobile gets a first text drafted into Approvals.
+T14 = "triggerOutputs()?['body']"
+f14 = column_map_actions({})
+f14.pop("Get_pipeline_items")
+inner14 = sms_draft("Lead_sms", col(T14, "Mobile"),
+    f"@{{concat('Hi ',first(split(coalesce({col(T14, 'Contact name')},'there'),' ')),', thanks for getting in touch. It is Mitch from Mediawise Solutions. Grab a 20 minute chat here: {BOOK} {SMS_STOP}')}}",
+    col(T14, "Title"), "Outreach", f"int(coalesce({T14}?['ID'],0))",
+    "New enquiry with a mobile number. Standard first text with the booking link.", [])
+f14["If_new_enquiry"] = {"type": "If", "runAfter": {"Column_map": ["Succeeded"]}, "expression": {"and": [
+        {"equals": [f"@coalesce({col(T14, 'Stage')}?['Value'],{col(T14, 'Stage')})", "Contacted"]}, {"equals": [f"@empty({col(T14, 'Mobile')})", False]}]},
+    "actions": inner14, "else": {"actions": {}}}
+package("xero/F14_Mediawise_Lead_first_text.zip", "F14 Mediawise Lead first text", "NEEDS MOBILE MESSAGE: when a Contacted pipeline row with a mobile appears, draft the first text with the booking link into Approvals",
+        {"When_a_pipeline_item_is_created": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 3}, "splitOn": "@triggerOutputs()?['body/value']",
+            "runtimeConfiguration": {"concurrency": {"runs": 1}},
+            "inputs": {"host": {"connectionName": SP, "operationId": "GetOnNewItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": SITE, "table": LIST_GUID}, "authentication": "@parameters('$authentication')"}}},
+        f14, [SP])

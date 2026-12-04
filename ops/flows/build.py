@@ -317,10 +317,6 @@ fw["Note_missing_columns"] = {"type": "If", "runAfter": {"Alert_Mitch_in_Teams":
     "expression": {"equals": ["@empty(body('Columns_not_found'))", False]},
     "actions": {"Tell_Mitch_in_Teams": teams("<p><b>Fix your list:</b> these Pipeline columns were not found, so they were skipped: @{join(body('Columns_not_found'),', ')}</p>", {})},
     "else": {"actions": {}}}
-fw.update(sms_draft("Lead_sms", wa("mobile"),
-    f"@{{concat('Hi ',first(split({wa('name')},' ')),', thanks for getting in touch. It is Mitch from Mediawise Solutions. Grab a 20 minute chat here: {BOOK} {SMS_STOP}')}}",
-    wa("business"), "Outreach", "int(coalesce(body('Create_pipeline_item')?['Id'],0))",
-    "New website enquiry with a mobile number. Standard first text with the booking link.", ["Create_pipeline_item"]))
 package("F1W_Mediawise_Website_enquiry.zip", "F1W Mediawise Website enquiry", "On-site enquiry form to Mediawise Pipeline list and Teams card",
         {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, fw, [SP, TM] + SMS_APIS)
 

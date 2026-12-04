@@ -16,11 +16,13 @@ import re
 XERO_API = "https://api.xero.com/api.xro/2.0"
 # A slow run must finish before the next starts, or both would create the same quote or invoice.
 ONE_AT_A_TIME = {"runtimeConfiguration": {"concurrency": {"runs": 1}}}
-# Shown on every quote as its terms. The client accepts the quote online in Xero, which is their acceptance of these terms.
-# Swap the link for the full agreement page once it exists.
+# Shown on every quote as its terms. The client accepts the quote online in Xero. The agreement says electronic acceptance
+# (or paying the deposit after receiving the agreement) counts as acceptance, so the filled in Automation Services Agreement
+# PDF must be attached to the quote and shown to the client online (Mitch does this when he checks the DRAFT quote).
 AGREEMENT_URL = "https://mediawisesolutions.au/terms/"
-QUOTE_TERMS = ("By accepting this quote online you accept the Mediawise Solutions terms and written agreement at " + AGREEMENT_URL +
-               ". Prices are in AUD and GST is added. A 50% deposit starts the build. The balance is due when it goes live.")
+QUOTE_TERMS = ("By accepting this quote online you agree to the attached Mediawise Solutions Automation Services Agreement and its Schedule 1. "
+               "Prices are in AUD and GST is added. The deposit secures your start date and the balance is due on go live. Invoices are due in 7 days. "
+               "General terms: " + AGREEMENT_URL)
 QUOTE_STATUS = "DRAFT"   # DRAFT: Mitch checks the quote in Xero first. Use "SENT" only once happy with it.
 
 
@@ -117,7 +119,7 @@ f4["For_each_quote_to_make"] = {"type": "Foreach", "foreach": "@body('Quotes_to_
     "Create_quote": xr("POST", "/Quotes", "@string(outputs('Quote_body'))", {"Quote_body": ["Succeeded"]}),
     "Quote_failed_alert": teams(f"<p><b>No Xero quote was made for @{{{P}?['Title']}}.</b> The contact lookup or the quote failed. Check the run history, the proposal value and the Xero connection. The flow tries again on its next run.</p>", {"Create_quote": ["Failed", "TimedOut", "Skipped"]}),
     **qs_acts,
-    "Quote_done_alert": teams(f"<p><b>Xero quote ({QUOTE_STATUS}) created for @{{{P}?['Title']}}.</b></p><p>Check it in Xero and send it from there. The client accepts it online, which marks Agreement status Signed. Follow ups go out on day 2 and day 5 until then.</p>", {"Quote_save": ["Succeeded"]}),
+    "Quote_done_alert": teams(f"<p><b>Xero quote ({QUOTE_STATUS}) created for @{{{P}?['Title']}}.</b></p><p>Before you send it from Xero, attach the filled in Automation Services Agreement PDF to the quote and tick the option to include it with the quote. The client accepts the quote online, which marks Agreement status Signed. Follow ups go out on day 2 and day 5 until then.</p>", {"Quote_save": ["Succeeded"]}),
 }}
 
 
@@ -209,7 +211,7 @@ f8["Go_lives_to_process"] = {"type": "Query", "runAfter": {"Set_up_contact_id": 
 _pv = f"float({C(G8, 'Proposal value ex GST')})"
 final_amt = f"float(formatNumber(mul({_pv},if(greater({_pv},{BIG_DEAL_OVER}),{GO_LIVE_PCT_BIG},{GO_LIVE_PCT})),'0.00','en-US'))"
 inv_body = {"Invoices": [{"Type": "ACCREC", "Contact": {"ContactID": "@variables('ContactId')"}, "Date": f"@{today_local}",
-    "DueDate": f"@formatDateTime(addDays(convertFromUtc(utcNow(),'{TZ}'),14),'yyyy-MM-dd')", "LineAmountTypes": "Exclusive",
+    "DueDate": f"@formatDateTime(addDays(convertFromUtc(utcNow(),'{TZ}'),7),'yyyy-MM-dd')", "LineAmountTypes": "Exclusive",
     "Reference": f"@concat('Final - ',{G8}?['Title'])", "Status": "DRAFT",
     "LineItems": [{"Description": f"@concat('Final payment, Mediawise Solutions setup for ',{G8}?['Title'])", "Quantity": 1, "UnitAmount": "@" + final_amt, "TaxType": "OUTPUT", **acct}]}]}
 inv_id = f"{xj('Create_final_invoice')}?['Invoices']?[0]?['InvoiceID']"

@@ -238,3 +238,33 @@ f8["For_each_go_live"] = {"type": "Foreach", "foreach": "@body('Go_lives_to_proc
 }}
 package("xero/F8_Mediawise_Go_live.zip", "F8 Mediawise Go live", "NEEDS XERO: when Stage is Live, create the final Xero invoice as a DRAFT (Mitch sends it), draft the go live email to Approvals, set the 30 day follow up, update Mediawise Jobs",
         {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f8, [SP, TM, OL, XR])
+
+
+# ---------------- F13 Send approved SMS (4 Dec) ----------------
+# Same approval pattern as F11, for rows with Channel SMS. Lives in the solution because it uses the Mobile Message custom connector.
+A = "triggerOutputs()?['body']"   # F4 above reuses the name A for its own loop item, so set it back for F13
+SMS_TEXT = A_FINAL
+sms_msg = {"to": f"@{{{A}?['ToAddress']}}", "message": f"@{{{SMS_TEXT}}}", "custom_ref": f"@{{concat('approval-',string({A}?['ID']))}}"}
+if MM_SENDER:
+    sms_msg["sender"] = MM_SENDER
+send_sms = conn(MM, "SendSms", {"Idempotency-Key": f"@{{concat('approval-',string({A}?['ID']))}}", "body/messages": [sms_msg]}, {})
+send_sms["inputs"]["retryPolicy"] = {"type": "none"}
+SMS_RES = "body('Send_SMS')?['results']?[0]"
+f13 = {"Decision": {"type": "If", "runAfter": {}, "expression": {"and": [
+        {"equals": [f"@{A_CHANNEL}", "SMS"]},
+        {"or": [{"equals": [f"@{A_STATUS}", "Approved"]}, {"equals": [f"@{A_STATUS}", "Edited"]}]}]},
+    "actions": {
+        "Send_SMS": send_sms,
+        "Check_result": {"type": "If", "runAfter": {"Send_SMS": ["Succeeded"]}, "expression": {"equals": [f"@empty(coalesce({SMS_RES}?['error'],''))", True]},
+            "actions": {
+                "Mark_sent": team_item(f"{A}?['ID']", "{\"Status\":\"Sent\"}", {}),
+                "Log_feedback": feedback_row("if(equals(" + A_STATUS + ",'Approved'),'Approved unchanged','Edited')", {"Mark_sent": ["Succeeded"]}),
+            },
+            "else": {"actions": {"Provider_rejected_alert": teams(f"<p><b>SMS to @{{{A}?['Client']}} was refused by Mobile Message:</b> @{{coalesce({SMS_RES}?['error'],'no reason given')}}. Check the number and your SMS credit.</p>", {})}}},
+        "Send_failed_alert": teams(f"<p><b>Approved SMS to @{{{A}?['Client']}} did not send.</b> Check the Mobile Message connection and the Approvals list.</p>", {"Send_SMS": ["Failed", "TimedOut"]}),
+    }, "else": {"actions": {}}}}
+package("xero/F13_Mediawise_Send_approved_SMS.zip", "F13 Mediawise Send approved SMS", "NEEDS MOBILE MESSAGE: sends SMS drafts Mitch has approved in Mediawise Approvals, then marks them Sent and logs feedback",
+        {"When_an_approval_is_created_or_modified": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']",
+            "runtimeConfiguration": {"concurrency": {"runs": 1}},
+            "inputs": {"host": {"connectionName": SP, "operationId": "GetOnUpdatedItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": JOBS_SITE, "table": APPROVALS_ID}, "authentication": "@parameters('$authentication')"}}},
+        f13, [SP, TM, MM])

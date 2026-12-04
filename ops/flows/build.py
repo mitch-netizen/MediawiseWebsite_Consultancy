@@ -48,7 +48,11 @@ ME = "mitch@mediawisesolutions.au"
 BOOK = "https://bookings.cloud.microsoft/book/MediawiseSolutions1@mediawisesolutions.au/"
 SP, TM, OL = "shared_sharepointonline", "shared_teams", "shared_office365"
 XR, TW, CS = "shared_xero-20mediawise-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c", "shared_twilio", "shared_clicksendsms"
-NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Mediawise", TW: "Twilio", CS: "ClickSend SMS"}
+# Mobile Message custom connector (ops/sms/mobilemessage.swagger.json). The id is only known once the connector exists:
+# read it from the connection details page URL, then pass it as MM_ID=... when building, or paste it here.
+MM = os.environ.get("MM_ID", "shared_mobile-20message-REPLACE-ME")
+MM_SENDER = ""   # Approved sender ID in Mobile Message. Blank uses the account default sender.
+NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Mediawise", TW: "Twilio", CS: "ClickSend SMS", MM: "Mobile Message SMS"}
 SMS_API = {"twilio": TW, "clicksend": CS}.get(SMS_PROVIDER)
 assert SMS_PROVIDER in (None, "twilio", "clicksend"), "SMS_PROVIDER must be None, 'twilio' or 'clicksend'"
 if SMS_PROVIDER == "twilio":
@@ -85,11 +89,11 @@ def email(to, subject, body, after):
 JOBS_SITE_AP = "https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions"
 APPROVALS_LIST = "Mediawise Approvals"
 SIG_TXT = "Cheers,\nMitch Harris\nMediawise Solutions\n0409 265 711"
-def approval(to, subject, draft, client, agent, pipeline_id, reasoning, after):
+def approval(to, subject, draft, client, agent, pipeline_id, reasoning, after, channel="Email"):
     """Create ONE Pending row in Mediawise Approvals. Channel Email; draft is plain text (F11 turns line breaks into <br>).
     pipeline_id must be an expression that returns a number (SharePoint rejects it as text or float())."""
     body = {"Title": "@concat(" + client + ",': '," + subject + ")",
-            "PipelineID": "@" + pipeline_id, "Client": "@" + client, "Agent": agent, "Channel": "Email", "ToAddress": "@" + to,
+            "PipelineID": "@" + pipeline_id, "Client": "@" + client, "Agent": agent, "Channel": channel, "ToAddress": "@" + to,
             "Subject": "@" + subject, "Draft": draft, "Reasoning": reasoning, "Status": "Pending"}
     return conn(SP, "HttpRequest", {"dataset": JOBS_SITE_AP, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{APPROVALS_LIST}')/items",
                 "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}, "parameters/body": body}, after)
@@ -118,6 +122,19 @@ def sms_actions(prefix, mobile_expr, text, after):
     }
 
 SMS_STOP = "Reply STOP to opt out."
+
+def sms_draft(prefix, mobile_expr, text, client, agent, pipeline_id, reasoning, after):
+    """SMS goes through Approvals like email: a Pending row with Channel SMS and the mobile in ToAddress (F13 sends it once Approved).
+    Only writes a row when the number is an Australian mobile. mobile_expr and client are expressions without the leading @."""
+    d = f"replace(replace(replace(replace(string(coalesce({mobile_expr},'')),' ',''),'-',''),'(',''),')','')"
+    e164 = f"if(startsWith({d},'+'),{d},if(startsWith({d},'0'),concat('+61',substring({d},1)),if(startsWith({d},'61'),concat('+',{d}),'')))"
+    num = f"outputs('{prefix}_number')"
+    return {
+        prefix + "_number": {"type": "Compose", "runAfter": {k: ["Succeeded", "Failed", "Skipped"] for k in after}, "inputs": "@" + e164},
+        prefix + "_if_mobile": {"type": "If", "runAfter": {prefix + "_number": ["Succeeded"]},
+            "expression": {"equals": [f"@startsWith({num},'+614')", True]},
+            "actions": {prefix + "_draft": approval(num, "'SMS'", text, client, agent, pipeline_id, reasoning, {}, "SMS")}, "else": {"actions": {}}},
+    }
 
 def column_map_actions(after):
     """Reads the list's columns so flows can use display names, whatever the internal names are."""
@@ -300,9 +317,10 @@ fw["Note_missing_columns"] = {"type": "If", "runAfter": {"Alert_Mitch_in_Teams":
     "expression": {"equals": ["@empty(body('Columns_not_found'))", False]},
     "actions": {"Tell_Mitch_in_Teams": teams("<p><b>Fix your list:</b> these Pipeline columns were not found, so they were skipped: @{join(body('Columns_not_found'),', ')}</p>", {})},
     "else": {"actions": {}}}
-fw.update(sms_actions("Lead_sms", wa("mobile"),
+fw.update(sms_draft("Lead_sms", wa("mobile"),
     f"@{{concat('Hi ',first(split({wa('name')},' ')),', thanks for getting in touch. It is Mitch from Mediawise Solutions. Grab a 20 minute chat here: {BOOK} {SMS_STOP}')}}",
-    ["Create_pipeline_item"]))
+    wa("business"), "Outreach", "int(coalesce(body('Create_pipeline_item')?['Id'],0))",
+    "New website enquiry with a mobile number. Standard first text with the booking link.", ["Create_pipeline_item"]))
 package("F1W_Mediawise_Website_enquiry.zip", "F1W Mediawise Website enquiry", "On-site enquiry form to Mediawise Pipeline list and Teams card",
         {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, fw, [SP, TM] + SMS_APIS)
 
@@ -586,16 +604,14 @@ body9 = (f"<p>Hi @{{{first9}}},</p><p>It's been 30 days since your new setup wen
          "<p>The full report is attached, with the before and after numbers.</p>"
          f"<p>Software changes, and automations need looking after. If you'd like me to keep an eye on it, the care plan covers monitoring, fixes when a connected app changes, small improvements each month and a report like this one@{{{care}}}. Just reply to this email and I'll set it up.</p>"
          f"{review_html}{SIG}")
-s_acts, s_last, s_body = safe_fields("Sent", [("Notes", f"concat(coalesce({C(S,'Notes')},''),{NL},'[Results report sent ',{today_local},']')"), ("Next action date", local_date(7))], {"Send_without_attachment": ["Succeeded", "Skipped"]})
+s_acts, s_last, s_body = safe_fields("Sent", [("Notes", f"concat(coalesce({C(S,'Notes')},''),{NL},'[Results report sent ',{today_local},']')"), ("Next action date", local_date(7))], {"Draft_results_email": ["Succeeded"]})
 s_acts["Sent_save"] = sp_update(f"{S}?['ID']", s_body, {s_last: ["Succeeded"]})
-send_with = email(f"@{{{C(S,'Email')}}}", f"Your 30 day results", body9, {"Get_report_file": ["Succeeded"]})
-send_with["inputs"]["parameters"]["emailMessage/Attachments"] = [{"Name": f"@{{{rep_name(SN)}}}", "ContentBytes": "@body('Get_report_file')"}]
 f9["For_each_report_ready"] = {"type": "Foreach", "foreach": "@body('Ready_to_send')", "runAfter": {"For_each_report_due": ["Succeeded", "Failed", "Skipped"]}, "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
-    "Get_report_file": sp_get_file(f"@{{concat('/Documents/Clients/',{SN},'/',{rep_name(SN)})}}", {}),
-    "Send_with_report": send_with,
-    "Send_without_attachment": email(f"@{{{C(S,'Email')}}}", "Your 30 day results", body9.replace("The full report is attached, with the before and after numbers.", "I'll send the full report with the before and after numbers separately."), {"Send_with_report": ["Skipped", "Failed"]}),
+    # The results email now goes to Mediawise Approvals, not straight to the client. The report file itself is sent by hand (the Approvals email is text only).
+    "Draft_results_email": approval(C(S,'Email'), "'Your 30 day results'", body9.replace("The full report is attached, with the before and after numbers.", "I'll send the full report with the before and after numbers in a separate email."), f"{S}?['Title']", "Results", f"{S}?['ID']",
+        "30 days after go live and the 30 day result is filled in. Standard results email with the care plan offer.", {}),
     **s_acts,
-    "Tell_Mitch_it_went": teams(f"<p><b>30 day results sent to @{{{S}?['Title']}}</b></p><p>@{{if(equals(outputs('Get_report_file')?['statusCode'],200),'Report attached.','The report file wasn''t in their folder, so the email went without it. Send it by hand.')}} Follow up on the care plan set for 7 days.</p>", {"Sent_save": ["Succeeded"]}),
+    "Tell_Mitch_it_went": teams(f"<p><b>30 day results email drafted for @{{{S}?['Title']}}</b></p><p>Approve it in Mediawise Approvals. The report file is in their client folder: send it to them by hand after the email goes.</p>", {"Sent_save": ["Succeeded"]}),
 }}
 package("F9_Mediawise_Results_report.zip", "F9 Mediawise Results report", "30 days after go live: report draft for Mitch, then the results email to the client",
         {"Recurrence": {"type": "Recurrence", "recurrence": {"frequency": "Day", "interval": 1, "schedule": {"hours": ["8"], "minutes": [20]}, "timeZone": TZ}}},
@@ -698,7 +714,7 @@ send_actions = {
             "Log_feedback": feedback_row("if(equals(" + A_STATUS + ",'Approved'),'Approved unchanged','Edited')", {"Send_to_client": ["Succeeded"]}),
             "Send_failed_alert": teams(f"<p><b>Approved message to @{{{A}?['Client']}} did not send.</b> Check the Approvals list.</p>", {"Send_to_client": ["Failed", "TimedOut"]}),
         },
-        "else": {"actions": {"Sms_not_set_up": teams(f"<p><b>Approved SMS for @{{{A}?['Client']}} was not sent.</b> SMS isn't set up yet. Send it by hand.</p>", {})}}}}
+        "else": {"actions": {}}}}   # SMS rows are sent by F13 (needs the Mobile Message connector, so it lives in the solution)
 f11["Decision"]["actions"] = send_actions
 f11["Decision"]["else"]["actions"] = {"If_rejected": {"type": "If", "runAfter": {}, "expression": {"equals": [f"@{A_STATUS}", "Rejected"]}, "actions": {
     "Log_rejection": feedback_row("'Rejected'", {}),

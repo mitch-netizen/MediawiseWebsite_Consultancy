@@ -12,7 +12,7 @@ Every agent reads this file, then the recent Feedback rows, before writing anyth
 ## Offers (AUD, ex GST). Only these five builds are fixed scope and fixed price
 01 Never miss an enquiry $1,950. 02 Quotes out the same day $2,950. 03 Get paid faster $1,450. 04 Onboarding on autopilot $2,950. 05 Monday morning numbers $2,450.
 Bundles: Starter $2,950, Growth $5,450, Full system $9,750. Marketing, sales, diagnostics and part time leadership are bespoke: never quote a price for them.
-Do not promise outcomes or dates the site doesn't state. Do not mention SMS (not set up).
+Do not promise outcomes or dates the site doesn't state. SMS drafts go through Approvals with channel "SMS" (toAddress is the mobile number). Keep texts under 300 characters, end with "Reply STOP to opt out.", and only text people who gave a mobile number.
 
 ## Booking
 Link every first reply to the 20 minute chat: https://mediawisesolutions.au/contact/#book (new people), never the old booking page.

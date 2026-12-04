@@ -114,6 +114,37 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "GetQuotes",
+        "summary": "Get quotes",
+        "parameters": [
+          {
+            "name": "xero-tenant-id",
+            "in": "header",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "Xero tenant ID",
+            "description": "Mediawise Solutions: df0ff73d-d175-4c60-bc49-4097e1191771",
+            "default": "df0ff73d-d175-4c60-bc49-4097e1191771",
+            "x-ms-visibility": "advanced"
+          },
+          {
+            "name": "Status",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "description": "DRAFT, SENT, DECLINED, ACCEPTED or INVOICED"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
       }
     },
     "/Invoices": {

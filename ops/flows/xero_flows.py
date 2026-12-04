@@ -16,11 +16,16 @@ import re
 XERO_API = "https://api.xero.com/api.xro/2.0"
 # A slow run must finish before the next starts, or both would create the same quote or invoice.
 ONE_AT_A_TIME = {"runtimeConfiguration": {"concurrency": {"runs": 1}}}
+# Shown on every quote as its terms. The client accepts the quote online in Xero, which is their acceptance of these terms.
+# Swap the link for the full agreement page once it exists.
+AGREEMENT_URL = "https://mediawisesolutions.au/terms/"
+QUOTE_TERMS = ("By accepting this quote online you accept the Mediawise Solutions terms and written agreement at " + AGREEMENT_URL +
+               ". Prices are in AUD and GST is added. A 50% deposit starts the build. The balance is due when it goes live.")
 QUOTE_STATUS = "DRAFT"   # DRAFT: Mitch checks the quote in Xero first. Use "SENT" only once happy with it.
 
 
 XERO_OPS = {("GET", "/Contacts"): "GetContacts", ("POST", "/Contacts"): "CreateContacts", ("POST", "/Quotes"): "CreateQuotes",
-            ("GET", "/Invoices"): "GetInvoices", ("POST", "/Invoices"): "CreateInvoices"}
+            ("GET", "/Invoices"): "GetInvoices", ("GET", "/Quotes"): "GetQuotes", ("POST", "/Invoices"): "CreateInvoices"}
 
 
 def xr(method, uri, body, after, retry=False):
@@ -37,6 +42,8 @@ def xr(method, uri, body, after, retry=False):
         op = XERO_OPS[(method, path)]
         if "?where=" in uri:   # contact lookup: the where text is built by the caller
             p["where"] = "@" + re.search(r"encodeUriComponent\((.*)\)\)$", raw).group(1) if uri.startswith("@") else None
+        if "Quotes?status" in uri:
+            p["Status"] = "ACCEPTED"
         if "Invoices?where" in uri:
             p["where"] = 'Status=="PAID" AND Type=="ACCREC"'
             p["order"] = "UpdatedDateUTC DESC"
@@ -96,7 +103,7 @@ f4["Quotes_to_make"] = {"type": "Query", "runAfter": {"Set_up_contact_id": ["Suc
 quote_body = {"Quotes": [{
     "Contact": {"ContactID": "@variables('ContactId')"}, "Date": f"@{today_local}",
     "ExpiryDate": f"@formatDateTime(addDays(convertFromUtc(utcNow(),'{TZ}'),14),'yyyy-MM-dd')",
-    "LineAmountTypes": "Exclusive", "Title": "Mediawise Solutions proposal", "Reference": f"@{P}?['Title']", "Status": QUOTE_STATUS,
+    "LineAmountTypes": "Exclusive", "Title": "Mediawise Solutions proposal", "Terms": QUOTE_TERMS, "Reference": f"@{P}?['Title']", "Status": QUOTE_STATUS,
     "LineItems": [{"Description": f"@concat('Mediawise Solutions proposal for ',{P}?['Title'])", "Quantity": 1,
                    "UnitAmount": f"@float({C(P, 'Proposal value ex GST')})", "TaxType": "OUTPUT", **acct}]}]}
 q_marker = (f"concat(coalesce({C(P, 'Notes')},''),{NL},'[Xero quote created ',{today_local},' ',"
@@ -110,8 +117,25 @@ f4["For_each_quote_to_make"] = {"type": "Foreach", "foreach": "@body('Quotes_to_
     "Create_quote": xr("POST", "/Quotes", "@string(outputs('Quote_body'))", {"Quote_body": ["Succeeded"]}),
     "Quote_failed_alert": teams(f"<p><b>No Xero quote was made for @{{{P}?['Title']}}.</b> The contact lookup or the quote failed. Check the run history, the proposal value and the Xero connection. The flow tries again on its next run.</p>", {"Create_quote": ["Failed", "TimedOut", "Skipped"]}),
     **qs_acts,
-    "Quote_done_alert": teams(f"<p><b>Xero quote ({QUOTE_STATUS}) created for @{{{P}?['Title']}}.</b></p><p>Check it in Xero, then send the agreement from Jotform Sign. Follow ups go out on day 2 and day 5 until Agreement status is Signed.</p>", {"Quote_save": ["Succeeded"]}),
+    "Quote_done_alert": teams(f"<p><b>Xero quote ({QUOTE_STATUS}) created for @{{{P}?['Title']}}.</b></p><p>Check it in Xero and send it from there. The client accepts it online, which marks Agreement status Signed. Follow ups go out on day 2 and day 5 until then.</p>", {"Quote_save": ["Succeeded"]}),
 }}
+
+
+# Marks Agreement status Signed when the client has accepted the quote online in Xero. Matched on quote Reference = business name.
+f4["Get_accepted_quotes"] = xr("GET", "/Quotes?status=ACCEPTED", None, {"For_each_quote_to_make": ["Succeeded", "Failed", "Skipped"]}, retry=True)
+A = "items('For_each_accepted')"
+ac_row = f"first(body('Row_for_accepted'))"
+ac_acts, ac_last, ac_body = safe_fields("Accept", [("Agreement status", "'Signed'"), ("Next action date", local_date(0)),
+    ("Notes", f"concat(coalesce({C(ac_row, 'Notes')},''),{NL},'[Quote accepted ',{today_local},']')")], {})
+ac_acts["Accept_save"] = sp_update(f"{ac_row}?['ID']", ac_body, {ac_last: ["Succeeded"]})
+f4["For_each_accepted"] = {"type": "Foreach", "foreach": f"@coalesce({xj('Get_accepted_quotes')}?['Quotes'],json('[]'))", "runAfter": {"Get_accepted_quotes": ["Succeeded", "Failed", "Skipped"]},
+    "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
+    "Row_for_accepted": {"type": "Query", "runAfter": {}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+        "where": (f"@and(equals(toLower(trim(coalesce(item()?['Title'],''))),toLower(trim(coalesce({A}?['Reference'],'')))),"
+                  f"equals({C('item()', 'Stage')},'Proposal sent'),not(equals({C('item()', 'Agreement status')},'Signed')))")}},
+    "If_matched": {"type": "If", "runAfter": {"Row_for_accepted": ["Succeeded"]}, "expression": {"greater": ["@length(body('Row_for_accepted'))", 0]},
+        "actions": {**ac_acts, "Accepted_alert": teams(f"<p><b>Quote accepted: @{{{A}?['Reference']}}</b> (@{{{A}?['QuoteNumber']}}). Agreement status is now Signed. Send the deposit link next. Stage moves to Build when the deposit is paid.</p>", {"Accept_save": ["Succeeded"]})},
+        "else": {"actions": {}}}}}
 
 
 def followup(n, days_min, subj, body):
@@ -120,7 +144,7 @@ def followup(n, days_min, subj, body):
     qd = lambda it: f"substring(coalesce({C(it, 'Notes')},''),add(indexOf(coalesce({C(it, 'Notes')},''),'[Xero quote created '),20),10)"
     age = lambda it: f"div(sub(ticks(startOfDay(convertFromUtc(utcNow(),'{TZ}'))),ticks({qd(it)})),864000000000)"
     hour = f"int(formatDateTime(convertFromUtc(utcNow(),'{TZ}'),'HH'))"
-    prev = {"For_each_quote_to_make": ["Succeeded", "Failed", "Skipped"]} if n == 1 else {"For_each_followup_1": ["Succeeded", "Failed", "Skipped"]}
+    prev = {"For_each_accepted": ["Succeeded", "Failed", "Skipped"]} if n == 1 else {"For_each_followup_1": ["Succeeded", "Failed", "Skipped"]}
     due = {"type": "Query", "runAfter": prev, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
         "where": (f"@and({NOTES_OK},equals({C('item()', 'Stage')},'Proposal sent'),not(equals({C('item()', 'Agreement status')},'Signed')),"
                   f"not(empty({C('item()', 'Email')})),{notes_has('item()', '[Xero quote created')},not({notes_has('item()', f'[Follow up {n} sent')}),"
@@ -134,8 +158,8 @@ def followup(n, days_min, subj, body):
     return {f"Followup_{n}_due": due, f"For_each_followup_{n}": loop}
 
 
-f4.update(followup(1, 2, "Your Mediawise proposal", f"Hi FIRST,\n\nJust checking you got the proposal and agreement. Happy to talk through any of it, or reply with questions and I will get back to you the same day.\n\n{SIG_TXT}"))
-f4.update(followup(2, 5, "Still keen to help", f"Hi FIRST,\n\nLast nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, the agreement is ready to sign and I can start as soon as the deposit lands.\n\n{SIG_TXT}"))
+f4.update(followup(1, 2, "Your Mediawise proposal", f"Hi FIRST,\n\nJust checking you got the proposal. Happy to talk through any of it, or reply with questions and I will get back to you the same day.\n\n{SIG_TXT}"))
+f4.update(followup(2, 5, "Still keen to help", f"Hi FIRST,\n\nLast nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, you can accept the quote online and I can start as soon as the deposit lands.\n\n{SIG_TXT}"))
 package("xero/F4_Mediawise_Proposal_sent.zip", "F4 Mediawise Proposal sent", "NEEDS XERO: creates the Xero quote when Stage is Proposal sent, then day 2 and day 5 follow ups",
         {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, OL, XR])
 

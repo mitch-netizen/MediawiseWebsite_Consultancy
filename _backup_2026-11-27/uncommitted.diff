@@ -1,0 +1,24 @@
+diff --git a/app/page.tsx b/app/page.tsx
+index 5bcb245..83bb0ee 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,6 +1,4 @@
+-"use client";
+-
+-import React, { useEffect, useState } from "react";
++import React from "react";
+ 
+ export default function Home() {
+   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+diff --git a/next-env.d.ts b/next-env.d.ts
+index c4b7818..9edff1c 100644
+--- a/next-env.d.ts
++++ b/next-env.d.ts
+@@ -1,6 +1,6 @@
+ /// <reference types="next" />
+ /// <reference types="next/image-types/global" />
+-import "./.next/dev/types/routes.d.ts";
++import "./.next/types/routes.d.ts";
+ 
+ // NOTE: This file should not be edited
+ // see https://nextjs.org/docs/app/api-reference/config/typescript for more information.

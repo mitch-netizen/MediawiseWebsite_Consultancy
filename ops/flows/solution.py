@@ -17,7 +17,7 @@ refname = {a: f"{PREFIX}_" + "".join(ch for ch in a if ch.isalnum()).lower()[:40
 
 wf_xml, roots, files = [], [], {}
 for fname, disp, definition, used in SOL:
-    wid = str(uuid.uuid4()).upper()
+    wid = str(uuid.uuid5(uuid.NAMESPACE_DNS, 'mediawise.flow.' + disp)).upper()   # fixed per flow, so re-importing updates instead of duplicating
     safe = "".join(ch for ch in disp if ch.isalnum() or ch == " ").strip().replace(" ", "")
     jpath = f"Workflows/{safe}-{wid}.json"
     refs = {a: {"runtimeSource": "embedded", "connection": {"connectionReferenceLogicalName": refname[a]}, "api": {"name": a}} for a in used}

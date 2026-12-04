@@ -186,7 +186,7 @@ _pv = f"float({C(G8, 'Proposal value ex GST')})"
 final_amt = f"float(formatNumber(mul({_pv},if(greater({_pv},{BIG_DEAL_OVER}),{GO_LIVE_PCT_BIG},{GO_LIVE_PCT})),'0.00','en-US'))"
 inv_body = {"Invoices": [{"Type": "ACCREC", "Contact": {"ContactID": "@variables('ContactId')"}, "Date": f"@{today_local}",
     "DueDate": f"@formatDateTime(addDays(convertFromUtc(utcNow(),'{TZ}'),14),'yyyy-MM-dd')", "LineAmountTypes": "Exclusive",
-    "Reference": f"@concat('Final - ',{G8}?['Title'])", "Status": "AUTHORISED",
+    "Reference": f"@concat('Final - ',{G8}?['Title'])", "Status": "DRAFT",
     "LineItems": [{"Description": f"@concat('Final payment, Mediawise Solutions setup for ',{G8}?['Title'])", "Quantity": 1, "UnitAmount": "@" + final_amt, "TaxType": "OUTPUT", **acct}]}]}
 inv_id = f"{xj('Create_final_invoice')}?['Invoices']?[0]?['InvoiceID']"
 g_acts, g_last, g_body = safe_fields("GoLive", [
@@ -201,14 +201,14 @@ f8["For_each_go_live"] = {"type": "Foreach", "foreach": "@body('Go_lives_to_proc
     "Invoice_body": {"type": "Compose", "runAfter": {"G_if_new_contact": ["Succeeded"]}, "inputs": inv_body},
     "Create_final_invoice": xr("POST", "/Invoices", "@string(outputs('Invoice_body'))", {"Invoice_body": ["Succeeded"]}),
     "Invoice_failed_alert": teams(f"<p><b>No final invoice was confirmed for @{{{G8}?['Title']}}.</b> The contact lookup or the invoice failed. Check Xero for an invoice before the next run, as the flow tries again. Nothing was emailed to the client.</p>", {"Create_final_invoice": ["Failed", "TimedOut", "Skipped"]}),
-    "Email_invoice_from_Xero": xr("POST", f"@concat('/Invoices/',{inv_id},'/Email')", None, {"Create_final_invoice": ["Succeeded"]}),
+    # The final invoice stays a DRAFT in Xero. Mitch approves and sends it from Xero himself. Nothing is emailed by Xero.
     "Draft_how_to_email": approval(C(G8, 'Email'), "'You are live'",
-        f"Hi @{{first(split(coalesce({C(G8, 'Contact name')},'there'),' '))}},\n\nYour new setup is now live. Your final invoice is on its way from Xero in a separate email.\n\n{howto}"
+        f"Hi @{{first(split(coalesce({C(G8, 'Contact name')},'there'),' '))}},\n\nYour new setup is now live. Your final invoice will follow from Xero in a separate email.\n\n{howto}"
         f"If anything looks off or you want a change, reply to this email or call me on 0409 265 711. I will check in again in 30 days with your results.\n\n{SIG_TXT}",
-        f"{G8}?['Title']", "Go live", f"{G8}?['ID']", "Build went live. Standard go live note.", {"Email_invoice_from_Xero": ["Succeeded", "Failed"]}),
+        f"{G8}?['Title']", "Go live", f"{G8}?['ID']", "Build went live. Standard go live note.", {"Create_final_invoice": ["Succeeded"]}),
     **g_acts,
     **jobs_upsert("Live_job", G8, "golive", "Went live", {"GoLive_save": ["Succeeded"]}),
-    "Go_live_alert": teams(f"<p><b>Go live processed: @{{{G8}?['Title']}}.</b> Final invoice created in Xero (@{{{final_amt}}} ex GST), client emailed, 30 day report set.</p>", {"GoLive_save": ["Succeeded"]}),
+    "Go_live_alert": teams(f"<p><b>Go live processed: @{{{G8}?['Title']}}.</b> DRAFT final invoice created in Xero (@{{{final_amt}}} ex GST). Check it in Xero, approve and send it. The go live note is waiting in Approvals. 30 day report set.</p>", {"GoLive_save": ["Succeeded"]}),
 }}
-package("xero/F8_Mediawise_Go_live.zip", "F8 Mediawise Go live", "NEEDS XERO: when Stage is Live, create and send the final Xero invoice, email the client, set the 30 day follow up, update Mediawise Jobs",
+package("xero/F8_Mediawise_Go_live.zip", "F8 Mediawise Go live", "NEEDS XERO: when Stage is Live, create the final Xero invoice as a DRAFT (Mitch sends it), draft the go live email to Approvals, set the 30 day follow up, update Mediawise Jobs",
         {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f8, [SP, TM, OL, XR])

@@ -115,7 +115,8 @@ def check_zip(path):
     print(f"ok  {scope}: {len(allacts)} actions")
 
 
-zips = [os.path.join(r, f) for r, _, fs in os.walk(DIST) for f in fs if f.endswith(".zip")]
+# The solution zip uses a different layout (Workflows/*.json), so only the legacy import zips are checked here.
+zips = [os.path.join(r, f) for r, _, fs in os.walk(DIST) for f in fs if f.endswith(".zip") and "solution" not in f]
 if not zips:
     problems.append("no zips found in " + DIST)
 for z in sorted(zips):

@@ -6,11 +6,11 @@ from xml.sax.saxutils import escape
 PREFIX = "mws"
 # Everything except: HTTP trigger flows (F1W, F6W, F12: a re-created flow gets a new trigger URL, which lives in Cloudflare and on the Mac)
 # and the retired Jotform flows (F1, F6).
-SKIP = ("F1_", "F6_", "F1W_", "F6W_", "F12_")
+SKIP = ("F1_", "F6_", "F1W_", "F6W_", "F12_", "F15_")
 SOL = [p for p in PKGS if not os.path.basename(p[0]).startswith(SKIP)]
 ONLY = os.environ.get("SOL_ONLY")   # e.g. SOL_ONLY=F13_ builds a small solution with just that flow
 if ONLY:
-    SOL = [p for p in SOL if os.path.basename(p[0]).startswith(ONLY)]
+    SOL = [p for p in PKGS if os.path.basename(p[0]).startswith(ONLY)]
 apis = list(dict.fromkeys(a for p in SOL for a in p[3]))
 refname = {a: f"{PREFIX}_{a.replace('shared_', 'shared').replace('-', '').replace('_', '')[:40]}" for a in apis}
 refname = {a: f"{PREFIX}_" + "".join(ch for ch in a if ch.isalnum()).lower()[:40] for a in apis}

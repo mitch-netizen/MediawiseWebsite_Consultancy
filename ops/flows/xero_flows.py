@@ -23,7 +23,8 @@ AGREEMENT_URL = "https://mediawisesolutions.au/terms/"
 QUOTE_TERMS = ("By accepting this quote online you agree to the attached Mediawise Solutions Automation Services Agreement and its Schedule 1. "
                "Prices are in AUD and GST is added. The deposit secures your start date and the balance is due on go live. Invoices are due in 7 days. "
                "General terms: " + AGREEMENT_URL)
-QUOTE_STATUS = "DRAFT"   # DRAFT: Mitch checks the quote in Xero first. Use "SENT" only once happy with it.
+QUOTE_STATUS = "SENT"    # 5 Dec: the client accepts on our own page (ACCEPT_URL), which then marks this quote ACCEPTED. Xero never emails the quote.
+ACCEPT_URL = "https://mediawisesolutions.au/agreement/"
 
 
 XERO_OPS = {("GET", "/Contacts"): "GetContacts", ("POST", "/Contacts"): "CreateContacts", ("POST", "/Quotes"): "CreateQuotes",
@@ -109,8 +110,10 @@ quote_body = {"Quotes": [{
     "LineItems": [{"Description": f"@concat('Mediawise Solutions proposal for ',{P}?['Title'])", "Quantity": 1,
                    "UnitAmount": f"@float({C(P, 'Proposal value ex GST')})", "TaxType": "OUTPUT", **acct}]}]}
 q_marker = (f"concat(coalesce({C(P, 'Notes')},''),{NL},'[Xero quote created ',{today_local},' ',"
-            f"coalesce({xj('Create_quote')}?['Quotes']?[0]?['QuoteNumber'],'no number'),']')")
-qs_acts, qs_last, qs_body = safe_fields("Quote", [("Agreement status", "'Sent'"), ("Next action date", local_date(2)), ("Notes", q_marker)], {"Create_quote": ["Succeeded"]})
+            f"coalesce({xj('Create_quote')}?['Quotes']?[0]?['QuoteNumber'],'no number'),']',{NL},'[Xero quote id ',coalesce({xj('Create_quote')}?['Quotes']?[0]?['QuoteID'],''),']')")
+TOKEN = "outputs('Make_accept_token')"
+qs_acts, qs_last, qs_body = safe_fields("Quote", [("Agreement status", "'Sent'"), ("Next action date", local_date(2)), ("Notes", q_marker),
+    ("Accept token", TOKEN), ("Accept attempts", "'0'"), ("Accept sends", "'0'")], {"Make_accept_token": ["Succeeded"]})
 qs_acts["Quote_save"] = sp_update(f"{P}?['ID']", qs_body, {qs_last: ["Succeeded"]})
 f4["For_each_quote_to_make"] = {"type": "Foreach", "foreach": "@body('Quotes_to_make')", "runAfter": {"Quotes_to_make": ["Succeeded"]},
     "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
@@ -118,8 +121,16 @@ f4["For_each_quote_to_make"] = {"type": "Foreach", "foreach": "@body('Quotes_to_
     "Quote_body": {"type": "Compose", "runAfter": {"Q_if_new_contact": ["Succeeded"]}, "inputs": quote_body},
     "Create_quote": xr("POST", "/Quotes", "@string(outputs('Quote_body'))", {"Quote_body": ["Succeeded"]}),
     "Quote_failed_alert": teams(f"<p><b>No Xero quote was made for @{{{P}?['Title']}}.</b> The contact lookup or the quote failed. Check the run history, the proposal value and the Xero connection. The flow tries again on its next run.</p>", {"Create_quote": ["Failed", "TimedOut", "Skipped"]}),
+    "Make_accept_token": {"type": "Compose", "runAfter": {"Create_quote": ["Succeeded"]}, "inputs": "@replace(concat(guid(),guid()),'-','')"},
     **qs_acts,
-    "Quote_done_alert": teams(f"<p><b>Xero quote ({QUOTE_STATUS}) created for @{{{P}?['Title']}}.</b></p><p>Before you send it from Xero, attach the filled in Automation Services Agreement PDF to the quote and tick the option to include it with the quote. The client accepts the quote online, which marks Agreement status Signed. Follow ups go out on day 2 and day 5 until then.</p>", {"Quote_save": ["Succeeded"]}),
+    # The proposal email (with the private accept link) goes to Approvals. If there is no mobile, the 2FA code could not be sent, so Mitch is told instead.
+    "If_mobile_for_link": {"type": "If", "runAfter": {"Quote_save": ["Succeeded"]}, "expression": {"equals": [f"@empty({C(P, 'Mobile')})", False]},
+        "actions": {"Draft_proposal_email": approval(C(P, 'Email'), "'Your Mediawise proposal'",
+            f"Hi @{{first(split(coalesce({C(P, 'Contact name')},'there'),' '))}},\n\nThanks for your time. Your proposal is ready:\n\n{ACCEPT_URL}?t=@{{{TOKEN}}}\n\n"
+            f"To keep it private I will text a 6 digit code to your mobile when you open it. You can read the proposal and accept it there with a tick and your name. Once accepted, the deposit details come straight after.\n\n"
+            f"Any questions, reply here or call me on 0409 265 711.\n\n{SIG_TXT}",
+            f"{P}?['Title']", "Proposal", f"{P}?['ID']", "Quote created in Xero. Proposal email with the private accept link (SMS code protected).", {})},
+        "else": {"actions": {"No_mobile_alert": teams(f"<p><b>Quote made for @{{{P}?['Title']}} but there is no mobile number on the row.</b> The accept page sends a text code, so add the mobile to the Pipeline row, then ask me to redraft the proposal email.</p>", {})}}},
 }}
 
 
@@ -156,12 +167,12 @@ def followup(n, days_min, subj, body):
     first_n = f"first(split(coalesce({C(F, 'Contact name')},'there'),' '))"
     loop = {"type": "Foreach", "foreach": f"@body('Followup_{n}_due')", "runAfter": {f"Followup_{n}_due": ["Succeeded"]},
             "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
-        f"Send_follow_up_{n}": approval(C(F, 'Email'), f"'{subj}'", body.replace("FIRST", f"@{{{first_n}}}"), f"{F}?['Title']", "Proposal", f"{F}?['ID']", f"Quote sent and not signed after {days_min} days. Standard follow up {n}.", {}), **fs_acts}}
+        f"Send_follow_up_{n}": approval(C(F, 'Email'), f"'{subj}'", body.replace("FIRST", f"@{{{first_n}}}").replace("LINK", f"{ACCEPT_URL}?t=@{{{C(F, 'Accept token')}}}"), f"{F}?['Title']", "Proposal", f"{F}?['ID']", f"Quote sent and not signed after {days_min} days. Standard follow up {n}.", {}), **fs_acts}}
     return {f"Followup_{n}_due": due, f"For_each_followup_{n}": loop}
 
 
-f4.update(followup(1, 2, "Your Mediawise proposal", f"Hi FIRST,\n\nJust checking you got the proposal. Happy to talk through any of it, or reply with questions and I will get back to you the same day.\n\n{SIG_TXT}"))
-f4.update(followup(2, 5, "Still keen to help", f"Hi FIRST,\n\nLast nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, you can accept the quote online and I can start as soon as the deposit lands.\n\n{SIG_TXT}"))
+f4.update(followup(1, 2, "Your Mediawise proposal", f"Hi FIRST,\n\nJust checking you got the proposal: LINK\n\nHappy to talk through any of it, or reply with questions and I will get back to you the same day.\n\n{SIG_TXT}"))
+f4.update(followup(2, 5, "Still keen to help", f"Hi FIRST,\n\nLast nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, you can accept it here: LINK\n\nI can start as soon as the deposit lands.\n\n{SIG_TXT}"))
 package("xero/F4_Mediawise_Proposal_sent.zip", "F4 Mediawise Proposal sent", "NEEDS XERO: creates the Xero quote when Stage is Proposal sent, then day 2 and day 5 follow ups",
         {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, OL, XR])
 
@@ -288,3 +299,119 @@ package("xero/F14_Mediawise_Lead_first_text.zip", "F14 Mediawise Lead first text
             "runtimeConfiguration": {"concurrency": {"runs": 1}},
             "inputs": {"host": {"connectionName": SP, "operationId": "GetOnNewItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": SITE, "table": LIST_GUID}, "authentication": "@parameters('$authentication')"}}},
         f14, [SP])
+
+
+# ---------------- F15 Agreement gateway (5 Dec) ----------------
+# HTTP trigger called only by the Cloudflare Pages Function functions/api/agreement.ts (its URL is a secret kept in Cloudflare).
+# Actions: get (proposal details for a token), sendcode (instant 2FA text, the ONLY client message that skips Approvals),
+# fail (counts a wrong code, locks the link after 5), accept (marks the row Signed and the Xero quote ACCEPTED, drafts the deposit email to Approvals).
+# The function makes and checks the 6 digit codes. This flow never sees the secret, it only texts the code it is given.
+MAX_TRIES = 5
+MAX_SENDS = 5
+OFFER_PAY = [  # (words to look for in Offer interest, deposit ex GST, Stripe deposit link)
+    ("never miss", 975, "https://book.stripe.com/aFa28teHl5GegxJ5OBf7i02"), ("quotes out", 1475, "https://book.stripe.com/dRm5kFgPt4Ca6X91ylf7i03"),
+    ("get paid", 725, "https://book.stripe.com/5kQaEZ0QvfgOa9lfpbf7i04"), ("onboarding", 1475, "https://book.stripe.com/cNifZj1Uz5Gecht4Kxf7i05"),
+    ("monday", 1225, "https://book.stripe.com/aFa5kF8iX0lU95h4Kxf7i06"), ("starter", 1475, "https://book.stripe.com/4gMdRbeHl9Wu1CPccZf7i07"),
+    ("growth", 2180, "https://book.stripe.com/4gM5kFar5c4C1CPfpbf7i08"), ("full system", 3900, "https://book.stripe.com/bJe3cx42Hb0y81d3Gtf7i09"),
+]
+def _pick(offer_expr, idx, default):
+    e = default
+    for rec in reversed(OFFER_PAY):
+        e = f"if(contains(toLower({offer_expr}),'{rec[0]}'),{json.dumps(rec[idx]) if idx == 1 else repr(rec[idx])},{e})"
+    return e
+
+T15 = lambda k, d="''": f"coalesce(triggerBody()?['{k}'],{d})"
+R15 = "first(body('Find_row'))"
+OFFER15 = f"coalesce({C(R15, 'Offer interest')}?['Value'],{C(R15, 'Offer interest')},'')"
+TRIES = f"int(coalesce({C(R15, 'Accept attempts')},'0'))"
+SENDS = f"int(coalesce({C(R15, 'Accept sends')},'0'))"
+_d = f"replace(replace(replace(replace(string(coalesce({C(R15, 'Mobile')},'')),' ',''),'-',''),'(',''),')','')"
+E164 = f"if(startsWith({_d},'+'),{_d},if(startsWith({_d},'0'),concat('+61',substring({_d},1)),if(startsWith({_d},'61'),concat('+',{_d}),'')))"
+MOB = "outputs('Mobile_e164')"
+MASK = f"concat('0',substring({MOB},3,1),'** *** ',substring({MOB},sub(length({MOB}),3),3))"
+TERMS_MORE = "Prices are in AUD and GST is added. The deposit secures your start date and the balance is due on go live."
+
+def _upd(prefix, pairs, after, extra=None):
+    acts, last, body = safe_fields(prefix, pairs, after)
+    acts[prefix + "_save"] = sp_update(f"{R15}?['ID']", body, {last: ["Succeeded"]})
+    return acts, prefix + "_save"
+
+# get
+get_actions = {"Return_details": resp(200, {
+    "ok": True, "business": f"@{R15}?['Title']", "contact": f"@coalesce({C(R15, 'Contact name')},'')", "offer": "@" + OFFER15,
+    "price": f"@float(coalesce({C(R15, 'Proposal value ex GST')},0))", "carePlan": f"@float(coalesce({C(R15, 'Care plan per month ex GST')},0))",
+    "deposit": "@" + _pick(OFFER15, 1, "0"), "agreementStatus": f"@coalesce({C(R15, 'Agreement status')}?['Value'],{C(R15, 'Agreement status')},'')",
+    "stage": f"@coalesce({C(R15, 'Stage')}?['Value'],{C(R15, 'Stage')},'')", "masked": "@" + MASK, "hasMobile": f"@startsWith({MOB},'+614')",
+    "locked": f"@greaterOrEquals({TRIES},{MAX_TRIES})", "terms": QUOTE_TERMS, "more": TERMS_MORE}, {})}
+
+# sendcode (instant, fixed template, nothing else can go out this way)
+send_msg = {"to": f"@{{{MOB}}}", "message": f"@{{concat('Your Mediawise code is ',{T15('code')},'. It expires in 10 minutes. If you did not ask for it, ignore this text.')}}",
+            "custom_ref": f"@{{concat('code-',string({R15}?['ID']))}}"}
+if MM_SENDER:
+    send_msg["sender"] = MM_SENDER
+send_code = conn(MM, "SendSms", {"Idempotency-Key": f"@{{concat('code-',string({R15}?['ID']),'-',string(utcNow()))}}", "body/messages": [send_msg]}, {})
+send_code["inputs"]["retryPolicy"] = {"type": "none"}
+sc_upd, sc_last = _upd("Sends", [("Accept sends", f"string(add({SENDS},1))")], {"Send_code": ["Succeeded"]})
+sendcode_actions = {
+    "Check_code_valid": {"type": "If", "runAfter": {}, "expression": {"and": [
+        {"equals": [f"@startsWith({MOB},'+614')", True]}, {"equals": [f"@equals(length({T15('code')}),6)", True]},
+        {"less": [f"@{TRIES}", MAX_TRIES]}, {"less": [f"@{SENDS}", MAX_SENDS]},
+        {"equals": [f"@coalesce({C(R15, 'Agreement status')}?['Value'],{C(R15, 'Agreement status')},'')", "Sent"]}]},
+        "actions": {
+            "Send_code": send_code,
+            **sc_upd,
+            "Return_sent": resp(200, {"ok": True, "masked": "@" + MASK}, {sc_last: ["Succeeded", "Failed"]}),
+            "Return_send_failed": resp(502, {"ok": False, "error": "sms_failed"}, {"Send_code": ["Failed", "TimedOut"]}),
+        },
+        "else": {"actions": {"Return_blocked": resp(429, {"ok": False, "error": "blocked"}, {})}}}}
+
+# fail (a wrong code)
+fl_upd, fl_last = _upd("Tries", [("Accept attempts", f"string(add({TRIES},1))")], {})
+fail_actions = {**fl_upd,
+    "Lock_alert": {"type": "If", "runAfter": {fl_last: ["Succeeded"]}, "expression": {"equals": [f"@add({TRIES},1)", MAX_TRIES]},
+        "actions": {"Locked_teams": teams(f"<p><b>Accept link locked for @{{{R15}?['Title']}}.</b> 5 wrong codes. If that was the client, ask them to ring you, then set Accept attempts back to 0 on their pipeline row.</p>", {})}, "else": {"actions": {}}},
+    "Return_fail": resp(200, {"ok": True, "attempts": f"@add({TRIES},1)", "locked": f"@greaterOrEquals(add({TRIES},1),{MAX_TRIES})"}, {"Lock_alert": ["Succeeded", "Failed"]})}
+
+# accept
+Q_ID = f"split(split(coalesce({C(R15, 'Notes')},''),'[Xero quote id ')[1],']')[0]"
+AUDIT = (f"concat('[Agreement accepted ',utcNow(),' by ',{T15('name')},' | verified mobile ending ',substring({MOB},sub(length({MOB}),3),3),' | ip ',{T15('ip')},' | device ',substring({T15('ua')},0,min(array(length({T15('ua')}),120))),']')")
+ac_upd, ac_last = _upd("Acc", [("Agreement status", "'Signed'"), ("Stage", "'Won'"), ("Next action date", local_date(0)), ("Accept attempts", "'0'"),
+    ("Notes", f"concat(coalesce({C(R15, 'Notes')},''),{NL},{AUDIT})")], {})
+FIRST15 = f"first(split(coalesce({C(R15, 'Contact name')},'there'),' '))"
+dep_amt = _pick(OFFER15, 1, "0")
+dep_url = _pick(OFFER15, 2, "''")
+accept_actions = {
+    "Check_accept_valid": {"type": "If", "runAfter": {}, "expression": {"and": [
+        {"equals": [f"@coalesce({C(R15, 'Agreement status')}?['Value'],{C(R15, 'Agreement status')},'')", "Sent"]},
+        {"greaterOrEquals": [f"@length(trim({T15('name')}))", 3]}, {"equals": [f"@{T15('agreed', 'false')}", True]}]},
+        "actions": {
+            **ac_upd,
+            "Quote_accept_body": {"type": "Compose", "runAfter": {ac_last: ["Succeeded"]}, "inputs": {"Quotes": [{"QuoteID": f"@{Q_ID}", "Status": "ACCEPTED"}]}},
+            "Mark_quote_accepted": xr("POST", "/Quotes", "@string(outputs('Quote_accept_body'))", {"Quote_accept_body": ["Succeeded"]}),
+            "Draft_deposit_email": {"type": "If", "runAfter": {ac_last: ["Succeeded"]}, "expression": {"equals": [f"@empty({dep_url})", False]},
+                "actions": {"Deposit_email": approval(C(R15, 'Email'), "'Thanks, next step: your deposit'",
+                    f"Hi @{{{FIRST15}}},\n\nThanks for accepting. Next is the deposit of $@{{formatNumber({dep_amt},'#,##0')}} plus GST, which secures your start date:\n\n@{{{dep_url}}}\n\n"
+                    f"As soon as it lands I will send a short onboarding form so I can get started.\n\n{SIG_TXT}",
+                    f"{R15}?['Title']", "Proposal", f"{R15}?['ID']", "Client accepted on the agreement page (SMS verified). Deposit link for the offer.", {})},
+                "else": {"actions": {"Bespoke_alert": teams(f"<p><b>@{{{R15}?['Title']}} accepted, but the offer is bespoke or not recognised.</b> Send the deposit details by hand.</p>", {})}}},
+            "Accepted_alert": teams(f"<p><b>Agreement accepted: @{{{R15}?['Title']}}</b> by @{{{T15('name')}}} (code checked by text). Signed, Stage Won. The deposit email is waiting in Approvals.</p>", {ac_last: ["Succeeded"]}),
+            "Quote_failed_alert": teams(f"<p>Agreement accepted for @{{{R15}?['Title']}} but Xero would not mark the quote Accepted. Mark it by hand in Xero.</p>", {"Mark_quote_accepted": ["Failed", "TimedOut"]}),
+            "Return_accepted": resp(200, {"ok": True}, {ac_last: ["Succeeded"]}),
+            "Return_accept_failed": resp(500, {"ok": False, "error": "save_failed"}, {ac_last: ["Failed", "TimedOut"]}),
+        },
+        "else": {"actions": {"Return_not_allowed": resp(409, {"ok": False, "error": "not_allowed"}, {})}}}}
+
+f15 = column_map_actions({})
+f15["Find_row"] = {"type": "Query", "runAfter": {"Get_pipeline_items": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+    "where": f"@and(greater(length({T15('token')}),20),equals({C('item()', 'Accept token')},{T15('token')}))"}}
+f15["Route"] = {"type": "If", "runAfter": {"Find_row": ["Succeeded"]}, "expression": {"greater": ["@length(body('Find_row'))", 0]},
+    "actions": {
+        "Mobile_e164": {"type": "Compose", "runAfter": {}, "inputs": "@" + E164},
+        "By_action": {"type": "Switch", "runAfter": {"Mobile_e164": ["Succeeded"]}, "expression": f"@{T15('action')}",
+            "cases": {"get": {"case": "get", "actions": get_actions}, "sendcode": {"case": "sendcode", "actions": sendcode_actions},
+                      "fail": {"case": "fail", "actions": fail_actions}, "accept": {"case": "accept", "actions": accept_actions}},
+            "default": {"actions": {"Return_unknown": resp(400, {"ok": False, "error": "bad_action"}, {})}}}},
+    "else": {"actions": {"Return_not_found": resp(404, {"ok": False, "error": "not_found"}, {})}}}
+f15["Return_lookup_failed"] = resp(500, {"ok": False, "error": "lookup_failed"}, {"Find_row": ["Failed", "TimedOut", "Skipped"]})
+package("xero/F15_Mediawise_Agreement_gateway.zip", "F15 Mediawise Agreement gateway", "HTTP trigger for the website agreement page: sends the instant 2FA text, counts wrong codes, records acceptance (Signed, Won, Xero quote Accepted) and drafts the deposit email to Approvals",
+        {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f15, [SP, TM, MM, XR])

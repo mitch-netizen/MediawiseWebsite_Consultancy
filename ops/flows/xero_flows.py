@@ -129,7 +129,7 @@ f4["For_each_quote_to_make"] = {"type": "Foreach", "foreach": "@body('Quotes_to_
             f"Hi @{{first(split(coalesce({C(P, 'Contact name')},'there'),' '))}},\n\nThanks for your time. Your proposal is ready:\n\n{ACCEPT_URL}?t=@{{{TOKEN}}}\n\n"
             f"To keep it private I will text a 6 digit code to your mobile when you open it. You can read the proposal and accept it there with a tick and your name. Once accepted, the deposit details come straight after.\n\n"
             f"Any questions, reply here or call me on 0409 265 711.\n\n{SIG_TXT}",
-            f"{P}?['Title']", "Proposal", f"{P}?['ID']", "Quote created in Xero. Proposal email with the private accept link (SMS code protected).", {})},
+            f"{P}?['Title']", "Proposal", f"int({P}?['ID'])", "Quote created in Xero. Proposal email with the private accept link (SMS code protected).", {})},
         "else": {"actions": {"No_mobile_alert": teams(f"<p><b>Quote made for @{{{P}?['Title']}} but there is no mobile number on the row.</b> The accept page sends a text code, so add the mobile to the Pipeline row, then ask me to redraft the proposal email.</p>", {})}}},
 }}
 
@@ -167,7 +167,7 @@ def followup(n, days_min, subj, body):
     first_n = f"first(split(coalesce({C(F, 'Contact name')},'there'),' '))"
     loop = {"type": "Foreach", "foreach": f"@body('Followup_{n}_due')", "runAfter": {f"Followup_{n}_due": ["Succeeded"]},
             "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
-        f"Send_follow_up_{n}": approval(C(F, 'Email'), f"'{subj}'", body.replace("FIRST", f"@{{{first_n}}}").replace("LINK", f"{ACCEPT_URL}?t=@{{{C(F, 'Accept token')}}}"), f"{F}?['Title']", "Proposal", f"{F}?['ID']", f"Quote sent and not signed after {days_min} days. Standard follow up {n}.", {}), **fs_acts}}
+        f"Send_follow_up_{n}": approval(C(F, 'Email'), f"'{subj}'", body.replace("FIRST", f"@{{{first_n}}}").replace("LINK", f"{ACCEPT_URL}?t=@{{{C(F, 'Accept token')}}}"), f"{F}?['Title']", "Proposal", f"int({F}?['ID'])", f"Quote sent and not signed after {days_min} days. Standard follow up {n}.", {}), **fs_acts}}
     return {f"Followup_{n}_due": due, f"For_each_followup_{n}": loop}
 
 
@@ -386,16 +386,23 @@ accept_actions = {
         {"greaterOrEquals": [f"@length(trim({T15('name')}))", 3]}, {"equals": [f"@{T15('agreed', 'false')}", True]}]},
         "actions": {
             **ac_upd,
-            "Quote_accept_body": {"type": "Compose", "runAfter": {ac_last: ["Succeeded"]}, "inputs": {"Quotes": [{"QuoteID": f"@{Q_ID}", "Status": "ACCEPTED"}]}},
+            # Xero only accepts a quote update that repeats its contact, date and lines, so read the SENT quote first.
+            "Get_sent_quotes": conn(XR, "GetQuotes", {"xero-tenant-id": XERO_TENANT_ID, "Status": "SENT"}, {ac_last: ["Succeeded"]}),
+            "Quote_from_list": {"type": "Query", "runAfter": {"Get_sent_quotes": ["Succeeded"]}, "inputs": {"from": f"@coalesce({xj('Get_sent_quotes')}?['Quotes'],json('[]'))",
+                "where": f"@equals(toLower(coalesce(item()?['QuoteID'],'')),toLower({Q_ID}))"}},
+            "Quote_accept_body": {"type": "Compose", "runAfter": {"Quote_from_list": ["Succeeded"]}, "inputs": {"Quotes": [{
+                "QuoteID": f"@{Q_ID}", "Contact": {"ContactID": "@first(body('Quote_from_list'))?['Contact']?['ContactID']"},
+                "Date": "@substring(first(body('Quote_from_list'))?['DateString'],0,10)", "LineAmountTypes": "Exclusive",
+                "LineItems": "@first(body('Quote_from_list'))?['LineItems']", "Status": "ACCEPTED"}]}},
             "Mark_quote_accepted": xr("POST", "/Quotes", "@string(outputs('Quote_accept_body'))", {"Quote_accept_body": ["Succeeded"]}),
             "Draft_deposit_email": {"type": "If", "runAfter": {ac_last: ["Succeeded"]}, "expression": {"equals": [f"@empty({dep_url})", False]},
                 "actions": {"Deposit_email": approval(C(R15, 'Email'), "'Thanks, next step: your deposit'",
                     f"Hi @{{{FIRST15}}},\n\nThanks for accepting. Next is the deposit of $@{{formatNumber({dep_amt},'#,##0')}} plus GST, which secures your start date:\n\n@{{{dep_url}}}\n\n"
                     f"As soon as it lands I will send a short onboarding form so I can get started.\n\n{SIG_TXT}",
-                    f"{R15}?['Title']", "Proposal", f"{R15}?['ID']", "Client accepted on the agreement page (SMS verified). Deposit link for the offer.", {})},
+                    f"{R15}?['Title']", "Proposal", f"int({R15}?['ID'])", "Client accepted on the agreement page (SMS verified). Deposit link for the offer.", {})},
                 "else": {"actions": {"Bespoke_alert": teams(f"<p><b>@{{{R15}?['Title']}} accepted, but the offer is bespoke or not recognised.</b> Send the deposit details by hand.</p>", {})}}},
             "Accepted_alert": teams(f"<p><b>Agreement accepted: @{{{R15}?['Title']}}</b> by @{{{T15('name')}}} (code checked by text). Signed, Stage Won. The deposit email is waiting in Approvals.</p>", {ac_last: ["Succeeded"]}),
-            "Quote_failed_alert": teams(f"<p>Agreement accepted for @{{{R15}?['Title']}} but Xero would not mark the quote Accepted. Mark it by hand in Xero.</p>", {"Mark_quote_accepted": ["Failed", "TimedOut"]}),
+            "Quote_failed_alert": teams(f"<p>Agreement accepted for @{{{R15}?['Title']}} but Xero would not mark the quote Accepted. Mark it by hand in Xero.</p>", {"Mark_quote_accepted": ["Failed", "TimedOut"], "Quote_accept_body": ["Failed", "Skipped"]}),
             "Return_accepted": resp(200, {"ok": True}, {ac_last: ["Succeeded"]}),
             "Return_accept_failed": resp(500, {"ok": False, "error": "save_failed"}, {ac_last: ["Failed", "TimedOut"]}),
         },

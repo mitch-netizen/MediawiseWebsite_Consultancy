@@ -374,7 +374,7 @@ fail_actions = {**fl_upd,
 
 # accept
 Q_ID = f"split(split(coalesce({C(R15, 'Notes')},''),'[Xero quote id ')[1],']')[0]"
-AUDIT = (f"concat('[Agreement accepted ',utcNow(),' by ',{T15('name')},' | verified mobile ending ',substring({MOB},sub(length({MOB}),3),3),' | ip ',{T15('ip')},' | device ',substring({T15('ua')},0,min(array(length({T15('ua')}),120))),']')")
+AUDIT = (f"concat('[Agreement accepted ',utcNow(),' by ',{T15('name')},' | verified mobile ending ',substring({MOB},sub(length({MOB}),3),3),' | ip ',{T15('ip')},' | device ',substring({T15('ua')},0,if(greater(length({T15('ua')}),120),120,length({T15('ua')}))),']')")
 ac_upd, ac_last = _upd("Acc", [("Agreement status", "'Signed'"), ("Stage", "'Won'"), ("Next action date", local_date(0)), ("Accept attempts", "'0'"),
     ("Notes", f"concat(coalesce({C(R15, 'Notes')},''),{NL},{AUDIT})")], {})
 FIRST15 = f"first(split(coalesce({C(R15, 'Contact name')},'there'),' '))"

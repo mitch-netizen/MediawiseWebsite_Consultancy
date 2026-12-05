@@ -7,7 +7,7 @@ type TurnstileApi = {
   reset: (id?: string) => void;
 };
 type Details = { business: string; contact: string; offer: string; price: number; carePlan: number; deposit: number; terms: string; more: string; signed?: boolean };
-type Step = "loading" | "invalid" | "gate" | "view" | "accept" | "done" | "locked";
+type Step = "loading" | "unavailable" | "invalid" | "gate" | "view" | "accept" | "done" | "locked";
 
 const money = (n: number) => "$" + Math.round(n).toLocaleString("en-AU");
 
@@ -46,7 +46,7 @@ export default function AgreementClient() {
       return;
     }
     call({ op: "open", token: t }).then(({ data }) => {
-      if (!data.ok) return setStep("invalid");
+      if (!data.ok) return setStep(data.error === "not_found" ? "invalid" : "unavailable");
       setBusiness(String(data.business || ""));
       setMasked(String(data.masked || ""));
       if (data.locked) return setStep("locked");
@@ -123,6 +123,7 @@ export default function AgreementClient() {
 
   if (step === "loading") return <p>Loading…</p>;
   if (step === "invalid") return <div className="card"><h2 className="h3-style">This link is not working.</h2><p>It may be out of date or incomplete. Please reply to Mitch&apos;s email or call 0409 265 711 and he will sort it out.</p></div>;
+  if (step === "unavailable") return <div className="card"><h2 className="h3-style">This page is not available right now.</h2><p>Your link is fine. Please try again in a few minutes, or call Mitch on 0409 265 711.</p></div>;
   if (step === "locked") return <div className="card"><h2 className="h3-style">This link is locked.</h2><p>Too many wrong codes were entered, to keep your proposal safe. Please call Mitch on 0409 265 711 and he will unlock it.</p></div>;
   if (step === "done") return <div className="card enq-done" role="status"><h2 className="h3-style">Thanks. This is accepted.</h2><p>Mitch will email you the deposit details shortly. Nothing else is needed from you right now.</p></div>;
 

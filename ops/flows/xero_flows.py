@@ -414,4 +414,4 @@ f15["Route"] = {"type": "If", "runAfter": {"Find_row": ["Succeeded"]}, "expressi
     "else": {"actions": {"Return_not_found": resp(404, {"ok": False, "error": "not_found"}, {})}}}
 f15["Return_lookup_failed"] = resp(500, {"ok": False, "error": "lookup_failed"}, {"Find_row": ["Failed", "TimedOut", "Skipped"]})
 package("xero/F15_Mediawise_Agreement_gateway.zip", "F15 Mediawise Agreement gateway", "HTTP trigger for the website agreement page: sends the instant 2FA text, counts wrong codes, records acceptance (Signed, Won, Xero quote Accepted) and drafts the deposit email to Approvals",
-        {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f15, [SP, TM, MM, XR])
+        {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST", "triggerAuthenticationType": "All"}}}, f15, [SP, TM, MM, XR])

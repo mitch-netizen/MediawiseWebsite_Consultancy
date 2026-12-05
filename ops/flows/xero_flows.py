@@ -322,7 +322,7 @@ def _pick(offer_expr, idx, default):
 
 T15 = lambda k, d="''": f"coalesce(triggerBody()?['{k}'],{d})"
 R15 = "first(body('Find_row'))"
-OFFER15 = f"coalesce({C(R15, 'Offer interest')}?['Value'],{C(R15, 'Offer interest')},'')"
+OFFER15 = f"coalesce({C(R15, 'Offer interest')},'')"
 TRIES = f"int(coalesce({C(R15, 'Accept attempts')},'0'))"
 SENDS = f"int(coalesce({C(R15, 'Accept sends')},'0'))"
 _d = f"replace(replace(replace(replace(string(coalesce({C(R15, 'Mobile')},'')),' ',''),'-',''),'(',''),')','')"
@@ -340,8 +340,8 @@ def _upd(prefix, pairs, after, extra=None):
 get_actions = {"Return_details": resp(200, {
     "ok": True, "business": f"@{R15}?['Title']", "contact": f"@coalesce({C(R15, 'Contact name')},'')", "offer": "@" + OFFER15,
     "price": f"@float(coalesce({C(R15, 'Proposal value ex GST')},0))", "carePlan": f"@float(coalesce({C(R15, 'Care plan per month ex GST')},0))",
-    "deposit": "@" + _pick(OFFER15, 1, "0"), "agreementStatus": f"@coalesce({C(R15, 'Agreement status')}?['Value'],{C(R15, 'Agreement status')},'')",
-    "stage": f"@coalesce({C(R15, 'Stage')}?['Value'],{C(R15, 'Stage')},'')", "masked": "@" + MASK, "hasMobile": f"@startsWith({MOB},'+614')",
+    "deposit": "@" + _pick(OFFER15, 1, "0"), "agreementStatus": f"@coalesce({C(R15, 'Agreement status')},'')",
+    "stage": f"@coalesce({C(R15, 'Stage')},'')", "masked": "@" + MASK, "hasMobile": f"@startsWith({MOB},'+614')",
     "locked": f"@greaterOrEquals({TRIES},{MAX_TRIES})", "terms": QUOTE_TERMS, "more": TERMS_MORE}, {})}
 
 # sendcode (instant, fixed template, nothing else can go out this way)
@@ -356,7 +356,7 @@ sendcode_actions = {
     "Check_code_valid": {"type": "If", "runAfter": {}, "expression": {"and": [
         {"equals": [f"@startsWith({MOB},'+614')", True]}, {"equals": [f"@equals(length({T15('code')}),6)", True]},
         {"less": [f"@{TRIES}", MAX_TRIES]}, {"less": [f"@{SENDS}", MAX_SENDS]},
-        {"equals": [f"@coalesce({C(R15, 'Agreement status')}?['Value'],{C(R15, 'Agreement status')},'')", "Sent"]}]},
+        {"equals": [f"@coalesce({C(R15, 'Agreement status')},'')", "Sent"]}]},
         "actions": {
             "Send_code": send_code,
             **sc_upd,
@@ -382,7 +382,7 @@ dep_amt = _pick(OFFER15, 1, "0")
 dep_url = _pick(OFFER15, 2, "''")
 accept_actions = {
     "Check_accept_valid": {"type": "If", "runAfter": {}, "expression": {"and": [
-        {"equals": [f"@coalesce({C(R15, 'Agreement status')}?['Value'],{C(R15, 'Agreement status')},'')", "Sent"]},
+        {"equals": [f"@coalesce({C(R15, 'Agreement status')},'')", "Sent"]},
         {"greaterOrEquals": [f"@length(trim({T15('name')}))", 3]}, {"equals": [f"@{T15('agreed', 'false')}", True]}]},
         "actions": {
             **ac_upd,

@@ -3,7 +3,7 @@
 Owner: Mitch Harris, sole trader, ABN 27 565 980 600. Business email mitch@mediawisesolutions.au (mitch.harris@outlook.com.au bounces, don't use it).
 Mitch is on a Mac. He prefers Australian English, no corporate jargon, and no dashes in emails or messages written for him. Never enter passwords; he signs in himself.
 
-Last updated 4 Dec 2026.
+Last updated 7 Dec 2026.
 
 ## 1. Website (this repo)
 
@@ -74,6 +74,20 @@ Last updated 4 Dec 2026.
 - Approvals list direct link: https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions/Lists/Mediawise%20Approvals/AllItems.aspx (not yet on the Ops page, to do). Setting Status before a flow's first poll after enabling is missed: set Pending then Approved again.
 - Never set Approvals Status to Approved myself: Mitch approves everything (the auto classifier blocks it too).
 - Chrome tool tips: Power Apps custom connector editor is at make.powerapps.com/.../customconnectors (Edit may need a second click and ~10 seconds); its swagger editor accepts typed JSON; toggle enabled switches in the flows list with `input[role=switch].click()` on elements captured before clicking.
+
+### Own accept page, F15 gateway (5 to 7 Dec)
+
+- **Replaces Xero online quote acceptance.** F4 makes the Xero quote as a DRAFT, writes a random `Accept token` on the pipeline row and drafts the proposal email (link `/agreement/?t=<token>`) to Approvals. The client sees the quote for the first time on that page. Nothing is ever sent from Xero.
+- Page `/agreement/` (`app/components/AgreementClient.tsx`, noindex) posts to the Pages Function `functions/api/agreement.ts`, which forwards to flow **F15 "Agreement gateway"** (id 5507f8de-8ea9-3643-0275-f155990e5f6c, HTTP trigger set to Anyone, URL is a secret in Cloudflare var `AGREEMENT_FLOW_URL`). Other Cloudflare vars: `AGREEMENT_CODE_SECRET`, `TURNSTILE_SECRET`. Production and Preview are separate.
+- Steps: open (masked mobile only) then "Text me a code" (Turnstile) then the 6 digit view code opens the proposal, then a second, different accept code plus tick box and typed name. The Function makes and checks the codes (HMAC, nothing stored, valid 5 to 10 minutes). F15 only texts the code it is given. **Instant SMS for these 2FA codes is the one approved exception to "nothing reaches a client without Approvals".**
+- 5 wrong codes lock the link, 5 sends max. New pipeline text columns: `Accept token`, `Accept attempts`, `Accept sends` (internal names `Accept_x0020_token` and so on).
+- On accept F15: sets Agreement status Signed, Stage Won, appends an audit line to Notes (time, typed name, verified mobile ending, IP, device), moves the Xero quote Draft to Sent to Accepted (Xero refuses Draft straight to Accepted; two POSTs to /Quotes that repeat contact, date and lines), drafts the deposit email (Stripe link by offer, `OFFER_PAY` in `xero_flows.py`) to Approvals, and posts a Teams alert. The quote is found by id from the `[Xero quote id ...]` marker in Notes.
+- Test codes without a phone: the Function passes the code to F15 in the `sendcode` trigger body, so it is readable in the F15 run history (trigger outputs, field `code`). Only for Mitch's own test rows.
+- Designer notes: edit the live flow in the browser rather than sending zips for small fixes (Mitch's preference). The + on the horizontal split line makes a PARALLEL branch, use the + on the vertical connector. A SharePoint HttpRequest body is plain text, so expressions must be `@{...}` and numbers unquoted. Left toolbar magnifier is "Go to operation".
+- Repo mirror: `xero_flows.py` matches the live flow as of commit 13c8c26. The old unused "Quote accept body" step still exists live (harmless). "Quote failed alert" only fires if "Mark quote accepted" fails.
+- Preview works (redesign.mediawisewebsite-consultancy.pages.dev). **Production is not set up for it yet**: needs the Cloudflare vars on Production, the Turnstile widget to allow mediawisesolutions.au, and a push of `website-rebuild` (Mitch's OK).
+- Test data from this (awaiting Mitch's OK to delete): pipeline rows 13 to 16, Approvals items 15 and 16 (and earlier ones) plus Feedback rows, Jobs rows, Xero quotes QU-0002, QU-0003, QU-0004, matching Xero contacts, client folders, and old duplicate flow copies (OFF). Row 16 "TEST Accept Page" is the current test row (reset by setting Stage Proposal sent, Agreement status Sent, Accept attempts 0, Accept sends 0).
+- F8 was switched ON by mistake once: it must be OFF until Mitch OKs the live test.
 
 ### Agents (started 3 Dec night)
 

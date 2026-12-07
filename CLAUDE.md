@@ -89,6 +89,13 @@ Last updated 7 Dec 2026.
 - Test data from this (awaiting Mitch's OK to delete): pipeline rows 13 to 16, Approvals items 15 and 16 (and earlier ones) plus Feedback rows, Jobs rows, Xero quotes QU-0002, QU-0003, QU-0004, matching Xero contacts, client folders, and old duplicate flow copies (OFF). Row 16 "TEST Accept Page" is the current test row (reset by setting Stage Proposal sent, Agreement status Sent, Accept attempts 0, Accept sends 0).
 - F8 was switched ON by mistake once: it must be OFF until Mitch OKs the live test.
 
+### Stripe deposits, call notes, flow cleanup (7 Dec)
+
+- **F16 "Stripe deposits"** (id 6890283e-f157-52bd-b02f-838ced10b260, ON, every 15 min): reads paid Stripe Checkout sessions from the last 3 days, matches the payer email to a pipeline row, ticks Deposit paid, sets Stage Build, updates the Jobs row and posts a Teams alert. Any one off paid checkout from a matching email counts as a deposit; care plan subscriptions are ignored. First run succeeded; not yet proven on a real deposit.
+- Stripe uses the custom connector **"Stripe Payments"** (`ops/stripe/stripe.swagger.json`, read only, API key typed by Mitch). The older broken "Stripe Mediawise" connector and its connection were deleted 7 Dec. Changing a custom connector's auth type after creation breaks it: make a new one.
+- **F17 "Call notes prompt"** (ON, every 30 min): one Teams reminder to add call notes to the pipeline row after a discovery call.
+- 26 old OFF flows deleted. Setting Stage to Live is still done by hand. F8 stays OFF.
+
 ### Agents (started 3 Dec night)
 
 - **F12 "Agent gateway"** (id e4fbc9ae-9b8e-4335-8d51-70b6b7a29e24, ON). HTTP trigger. `{"action":"read"}` returns pipeline, recent Feedback and Approvals; `{"action":"draft",...}` creates one Pending Approvals row. It cannot send. Its trigger URL is a secret: kept in `~/.config/mediawise/f12.url` (chmod 600) on Mitch's Mac, never in the repo or chat.

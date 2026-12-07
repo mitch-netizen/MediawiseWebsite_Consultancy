@@ -50,9 +50,10 @@ SP, TM, OL = "shared_sharepointonline", "shared_teams", "shared_office365"
 XR, TW, CS = "shared_xero-20mediawise-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c", "shared_twilio", "shared_clicksendsms"
 # Mobile Message custom connector (ops/sms/mobilemessage.swagger.json). The id is only known once the connector exists:
 # read it from the connection details page URL, then pass it as MM_ID=... when building, or paste it here.
+ST = "shared_stripe-20payments-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c"   # custom connector "Stripe Payments" (read only, ops/stripe/stripe.swagger.json)
 MM = os.environ.get("MM_ID", "shared_mobile-20message-20sms-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c")
 MM_SENDER = "61420166136"   # Mobile Message sender number (required by their API)
-NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Mediawise", TW: "Twilio", CS: "ClickSend SMS", MM: "Mobile Message SMS"}
+NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Mediawise", TW: "Twilio", CS: "ClickSend SMS", MM: "Mobile Message SMS", ST: "Stripe Payments"}
 SMS_API = {"twilio": TW, "clicksend": CS}.get(SMS_PROVIDER)
 assert SMS_PROVIDER in (None, "twilio", "clicksend"), "SMS_PROVIDER must be None, 'twilio' or 'clicksend'"
 if SMS_PROVIDER == "twilio":

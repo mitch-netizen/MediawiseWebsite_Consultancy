@@ -429,3 +429,53 @@ f15["Route"] = {"type": "If", "runAfter": {"Find_row": ["Succeeded"]}, "expressi
 f15["Return_lookup_failed"] = resp(500, {"ok": False, "error": "lookup_failed"}, {"Find_row": ["Failed", "TimedOut", "Skipped"]})
 package("xero/F15_Mediawise_Agreement_gateway.zip", "F15 Mediawise Agreement gateway", "HTTP trigger for the website agreement page: sends the instant 2FA text, counts wrong codes, records acceptance (Signed, Won, Xero quote Accepted) and drafts the deposit email to Approvals",
         {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST", "triggerAuthenticationType": "All"}}}, f15, [SP, TM, MM, XR])
+
+
+# ---------------- F16 Stripe deposits (7 Dec) ----------------
+# Deposits are paid on Stripe links, so F7 (Xero) never saw them. This polls completed Stripe Checkout sessions every 15 minutes
+# through the read only connector "Stripe Payments", matches the pipeline row by the email the client typed at checkout, and does
+# what F7 does for a deposit: Deposit paid Yes, Stage Build, Mediawise Jobs row, Teams alert. Notes get "[Stripe cs_...]" so a payment is never counted twice.
+# Only one time payments (mode payment) are handled. Care plan subscriptions are ignored. A payment that matches no row raises one Teams alert.
+S16 = "items('For_each_session')"
+R16 = "first(body('Row_for_session'))"
+f16 = column_map_actions({})
+f16["Get_sessions"] = conn(ST, "ListCheckoutSessions", {"status": "complete", "limit": 50}, {"Get_pipeline_items": ["Succeeded"]})
+f16["Get_sessions"]["inputs"]["retryPolicy"] = {"type": "none"}
+_now_s = "div(sub(ticks(utcNow()),ticks('1970-01-01T00:00:00Z')),10000000)"
+f16["Paid_sessions"] = {"type": "Query", "runAfter": {"Get_sessions": ["Succeeded"]}, "inputs": {"from": f"@coalesce({xj('Get_sessions')}?['data'],json('[]'))",
+    "where": f"@and(equals(coalesce(item()?['payment_status'],''),'paid'),equals(coalesce(item()?['mode'],''),'payment'),greater(int(coalesce(item()?['created'],0)),sub({_now_s},259200)))"}}
+_pay_stage, _pay_last, _pay_body = safe_fields("StripePay", [("Stage", "'Build'"),
+    ("Notes", f"concat(coalesce({C(R16, 'Notes')},''),{NL},'[Stripe ',{S16}?['id'],' ',{today_local},']')")], {"Tick_deposit_paid": ["Succeeded"]})
+_pay_stage["StripePay_save"] = sp_update(f"{R16}?['ID']", _pay_body, {_pay_last: ["Succeeded"]})
+f16["For_each_session"] = {"type": "Foreach", "foreach": "@body('Paid_sessions')", "runAfter": {"Paid_sessions": ["Succeeded"]},
+    "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
+    "Row_for_session": {"type": "Query", "runAfter": {}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+        "where": f"@and(greater(length(trim(coalesce({S16}?['customer_details']?['email'],''))),3),equals(toLower(trim(coalesce({C('item()', 'Email')},''))),toLower(trim({S16}?['customer_details']?['email']))),not(contains(coalesce({C('item()', 'Notes')},''),concat('[Stripe ',{S16}?['id'],' '))))"}},
+    "If_matched": {"type": "If", "runAfter": {"Row_for_session": ["Succeeded"]}, "expression": {"greater": ["@length(body('Row_for_session'))", 0]},
+        "actions": {"Tick_deposit_paid": sp_update(f"{R16}?['ID']", "@" + dep_set.replace("ROW", R16).replace(M, M), {}), **_pay_stage,
+                    **jobs_upsert("Stripe_job", R16, "deposit", "Deposit paid (Stripe)", {"Tick_deposit_paid": ["Succeeded"]}),
+                    "Deposit_alert": teams(f"<p><b>Deposit paid on Stripe: @{{{R16}?['Title']}}.</b> $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Stage moved to Build. Time to start.</p>", {"StripePay_save": ["Succeeded", "Failed"]})},
+        "else": {"actions": {
+            "Unmatched_alert": {"type": "If", "runAfter": {}, "expression": {"and": [
+                {"greater": [f"@int(coalesce({S16}?['created'],0))", f"@sub({_now_s},1500)"]},
+                {"equals": ["@length(body('Row_for_session'))", 0]}]},
+                "actions": {"Unmatched_teams": teams(f"<p><b>Stripe payment with no matching pipeline row.</b> @{{{S16}?['customer_details']?['email']}}, $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Tick Deposit paid by hand, or fix the email on the row.</p>", {})},
+                "else": {"actions": {}}}}}},
+}}
+package("xero/F16_Mediawise_Stripe_deposits.zip", "F16 Mediawise Stripe deposits", "NEEDS STRIPE: every 15 minutes, finds paid Stripe deposits, ticks Deposit paid, moves Stage to Build, updates Mediawise Jobs",
+        {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f16, [SP, TM, ST])
+
+# ---------------- F17 Call notes prompt (7 Dec) ----------------
+# After a discovery call has happened, asks Mitch once (Teams) to add the call notes to the pipeline row's Notes. The proposal agent reads Notes,
+# so this is how what was said on the call reaches the proposal. "[Call notes asked" in Notes stops repeats. Skips TEST rows.
+G17 = "items('For_each_call')"
+f17 = column_map_actions({})
+f17["Calls_to_ask"] = {"type": "Query", "runAfter": {"Get_pipeline_items": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+    "where": f"@and(equals({C('item()', 'Stage')},'Discovery booked'),not(empty({C('item()', 'Discovery date')})),less(ticks({C('item()', 'Discovery date')}),ticks(addMinutes(utcNow(),-45))),not(startsWith(toUpper(coalesce(item()?['Title'],'')),'TEST')),not({notes_has('item()', '[Call notes asked')}))"}}
+_c_acts, _c_last, _c_body = safe_fields("CallAsk", [("Notes", f"concat(coalesce({C(G17, 'Notes')},''),{NL},'[Call notes asked ',{today_local},']')")], {"Call_alert": ["Succeeded"]})
+_c_acts["CallAsk_save"] = sp_update(f"{G17}?['ID']", _c_body, {_c_last: ["Succeeded"]})
+f17["For_each_call"] = {"type": "Foreach", "foreach": "@body('Calls_to_ask')", "runAfter": {"Calls_to_ask": ["Succeeded"]}, "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
+    "Call_alert": teams(f"<p><b>Discovery call done: @{{{G17}?['Title']}}.</b> Add your call notes to the Notes box on their pipeline row (what they want, budget, timing, objections). The proposal agent reads Notes when it drafts the proposal.</p>", {}),
+    **_c_acts}}
+package("xero/F17_Mediawise_Call_notes_prompt.zip", "F17 Mediawise Call notes prompt", "Every 30 minutes: after a discovery call, one Teams reminder to add call notes to the pipeline row",
+        {"Recurrence": {"type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 30, "timeZone": TZ}}}, f17, [SP, TM])

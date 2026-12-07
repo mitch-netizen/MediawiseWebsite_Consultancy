@@ -158,7 +158,7 @@ Monthly subscriptions, `tax_behavior: exclusive`, GST added at checkout, busines
 ### Website to do
 
 - [x] Deposit buttons now read "Pay $975 + GST deposit" (live 26 Nov).
-- [x] Stripe business website changed to https://mediawisesolutions.au (28 Nov; public details follow it). Still on .com.au in Stripe: the account display name and the account representative email (mitch@mediawisesolutions.com.au). Mitch to decide. Public details have no support email, privacy policy or terms URL; the site has no privacy or terms page yet.
+- [x] Stripe business website changed to https://mediawisesolutions.au (28 Nov; public details follow it). Still on .com.au in Stripe: the account display name and the account representative email (mitch@mediawisesolutions.com.au). Mitch to decide. Public details had no support email, privacy policy or terms URL (28 Nov). The site has /privacy/, /terms/ and, from 8 Dec, /support/.
 - [x] Checkouts checked 28 Nov: offer 03 deposit $725 + $72.50 GST = $797.50; offer 03 care plan $145 + $14.50 = $159.50 a month, 3 month minimum shown. Deposit links also offer Afterpay, Zip and Klarna (Mitch's call whether to keep).
 - [x] Jotform enquiry form: source, utm_campaign and utm_content are hidden (checked 26 Nov).
 - [ ] Content marketing strategy doc (12 articles): https://claude.ai/artifact/7juvdwr9GSmBiGj5Djr4cR

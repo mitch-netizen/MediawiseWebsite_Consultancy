@@ -10,7 +10,7 @@ export default function Privacy() {
       <div className="container legal">
         <span className="eyebrow">Legal</span>
         <h1>Privacy policy</h1>
-        <p className="muted">Last updated 30 November 2026.</p>
+        <p className="muted">Last updated 8 December 2026.</p>
         <p>
           Mediawise Solutions (ABN {ABN}) is run by Mitch Harris, a sole trader based in Central Queensland. This page explains what personal information I collect, why, and what you can do about it. I handle personal information in line with the Australian Privacy Principles.
         </p>
@@ -19,6 +19,7 @@ export default function Privacy() {
         <ul>
           <li><strong>Enquiries.</strong> When you use the enquiry form: your name, business name, email, mobile, industry, what is costing you the most time, and which offer you are interested in.</li>
           <li><strong>Bookings.</strong> When you book a 20 minute chat: your name, email and any details you add, held in Microsoft Outlook Bookings and my calendar.</li>
+          <li><strong>Accepting a proposal.</strong> When you accept a proposal online, I text a security code to your mobile and record the time, the name you type, the last digits of the mobile you verified, your IP address and your device and browser type, as proof of the acceptance.</li>
           <li><strong>Clients.</strong> Onboarding answers, agreements, invoices and payment records, and the access I need to the business systems I build in.</li>
           <li><strong>Website use.</strong> Pages visited, device and browser type, and how you reached the site, including campaign tags in the link you clicked (for example, which ad). This uses cookies and similar technology from analytics and advertising providers such as Google and Meta, where those are switched on.</li>
         </ul>
@@ -35,14 +36,20 @@ export default function Privacy() {
         <h2>Who sees it</h2>
         <p>I do not sell personal information. It is held and processed by the service providers I use to run the business, who may store it outside Australia, including in the United States:</p>
         <ul>
-          <li>Jotform (client onboarding forms)</li>
           <li>Microsoft 365 (email, calendar, Outlook Bookings, Teams, OneDrive and SharePoint lists)</li>
           <li>Stripe (deposit and care plan payments; I never see your card number)</li>
           <li>Xero (invoicing and accounts)</li>
-          <li>Cloudflare (website hosting, the enquiry form&apos;s spam check and security)</li>
+          <li>Mobile Message (sending text messages, including security codes)</li>
+          <li>Anthropic (the Claude AI assistant, which helps me prepare drafts)</li>
+          <li>Cloudflare (website hosting, website forms, spam checks and security)</li>
           <li>Google and Meta (website analytics and advertising measurement, where used)</li>
         </ul>
         <p>I may also disclose information where the law requires it, or with your consent.</p>
+
+        <h2>How I use AI</h2>
+        <p>
+          I use an AI assistant, Claude by Anthropic, to read enquiry and client details and prepare draft emails, texts and proposals. I check and approve those drafts before they are sent to you.
+        </p>
 
         <h2>Cookies and ad measurement</h2>
         <p>

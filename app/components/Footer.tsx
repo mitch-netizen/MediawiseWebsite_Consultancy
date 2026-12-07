@@ -11,7 +11,7 @@ export default function Footer() {
       <footer className="site-footer">
         <div className="container">
           <div className="footer-base" style={{ marginTop: 0, paddingTop: 0, border: 0 }}>
-            © {new Date().getFullYear()} Mediawise Solutions. ABN {ABN}. All prices exclude GST. <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link>
+            © {new Date().getFullYear()} Mediawise Solutions. ABN {ABN}. All prices exclude GST. <Link href="/support/">Support</Link> · <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link>
           </div>
         </div>
       </footer>
@@ -52,7 +52,7 @@ export default function Footer() {
         </div>
         <div className="footer-base">
           © {new Date().getFullYear()} Mediawise Solutions. ABN {ABN}. All prices exclude GST.{" "}
-          <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link>
+          <Link href="/support/">Support</Link> · <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link>
         </div>
       </div>
     </footer>

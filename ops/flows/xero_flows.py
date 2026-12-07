@@ -462,6 +462,14 @@ f16["For_each_session"] = {"type": "Foreach", "foreach": "@body('Paid_sessions')
                 "actions": {"Unmatched_teams": teams(f"<p><b>Stripe payment with no matching pipeline row.</b> @{{{S16}?['customer_details']?['email']}}, $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Tick Deposit paid by hand, or fix the email on the row.</p>", {})},
                 "else": {"actions": {}}}}}},
 }}
+# Once the deposit is recorded, draft the onboarding email into Approvals (first deposit only: R16 holds the row as it was before the tick).
+_first16 = f"first(split(trim(coalesce({C(R16, 'Contact name')},'there')),' '))"
+f16["For_each_session"]["actions"]["If_matched"]["actions"]["If_first_deposit"] = {"type": "If", "runAfter": {"StripePay_save": ["Succeeded"]},
+    "expression": {"not": {"equals": [f"@coalesce({C(R16, 'Deposit paid')},'')", "Yes"]}},
+    "actions": {"Draft_onboarding_email": approval(C(R16, 'Email'), "'Next step: your onboarding form'",
+        f"Hi @{{{_first16}}},\n\nThanks, your deposit has come through.\n\nThe next step is a short onboarding form so I can get started: https://mediawisesolutions.au/onboarding/\n\nThe form also asks when you would like to kick off.\n\n{SIG_TXT}",
+        f"{R16}?['Title']", "Onboarding", f"{R16}?['ID']", "Stripe deposit received. Check it was a deposit, then approve to send the onboarding form.", {})},
+    "else": {"actions": {}}}
 package("xero/F16_Mediawise_Stripe_deposits.zip", "F16 Mediawise Stripe deposits", "NEEDS STRIPE: every 15 minutes, finds paid Stripe deposits, ticks Deposit paid, moves Stage to Build, updates Mediawise Jobs",
         {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f16, [SP, TM, ST])
 

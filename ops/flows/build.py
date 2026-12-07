@@ -13,7 +13,7 @@ import json, uuid, zipfile, datetime, os, sys, argparse
 # Google review link used in the F9 results email. Leave EMPTY until Mitch supplies the real
 # link (Google Business Profile, "Get more reviews", copy the link). While empty, F9 simply
 # leaves the review paragraph out. Do not invent a URL.
-REVIEW = ""
+REVIEW = "https://g.page/r/CTyotO_ZLBYvEBM/review"
 
 # SMS. Off by default. When an SMS connector exists, set SMS_PROVIDER to "twilio" or
 # "clicksend", rebuild, and import with Update. While None, the zips contain no SMS step and

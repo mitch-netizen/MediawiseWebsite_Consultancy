@@ -70,7 +70,7 @@ Last updated 7 Dec 2026.
 - **SMS is live.** Custom connector "Mobile Message SMS" (made in the swagger editor, basic auth; id `shared_mobile-20message-20sms-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c`, `MM` in build.py). Mobile Message requires `sender`: set to 61420166136 (`MM_SENDER`). SMS goes through Approvals (Channel SMS, ToAddress mobile): **F13** sends approved SMS, **F14** drafts the first text (booking link) when a Contacted pipeline row with a mobile appears (it replaces the SMS step in F1W, which is untouched). F11 ignores SMS rows. Proven 4 Dec: F14 drafted, Mitch approved, text arrived.
 - **F9 results email now goes to Approvals** (report file is sent by hand from the client folder).
 - **Agents scheduled (4 Dec, on Mitch's Mac, weekdays, drafts only):** outreach (about 9:15am, `ops/agents/outreach.md`) and proposal (about 9:53am, `ops/agents/proposal.md`, drafts the proposal email for rows at Discovery booked whose chat has passed). Marketing/BDM agent still to do. Runs need the Claude app open and the Mac awake.
-- **Approvals on the Ops page** (4 Dec): added a list web part at the bottom of Mediawise-Portal.aspx using a new view "Pending approval". Page edit trick: modern page CanvasContent1 is HTML here; checkoutpage, MERGE the Site Pages item, then sitepages publish. Zone index/position must be unique.
+- **Approvals on the Ops page:** "Waiting for your approval" (view "Pending approval") sits at the top of the "Due and to approve" column. 7 Dec: removed a duplicate copy at the bottom (mislabelled "Open tasks") and an unfiltered Jobs list, restored the "Jobs due in 3 days" heading. Page edit trick: modern page CanvasContent1 is HTML here; checkoutpage, MERGE the Site Pages item, then sitepages publish. Zone index/position must be unique.
 - Approvals list direct link: https://mediawisesolutions667.sharepoint.com/sites/MediawiseSolutions/Lists/Mediawise%20Approvals/AllItems.aspx (not yet on the Ops page, to do). Setting Status before a flow's first poll after enabling is missed: set Pending then Approved again.
 - Never set Approvals Status to Approved myself: Mitch approves everything (the auto classifier blocks it too).
 - Chrome tool tips: Power Apps custom connector editor is at make.powerapps.com/.../customconnectors (Edit may need a second click and ~10 seconds); its swagger editor accepts typed JSON; toggle enabled switches in the flows list with `input[role=switch].click()` on elements captured before clicking.
@@ -102,6 +102,14 @@ Last updated 7 Dec 2026.
 - `ops/agents/`: `gateway.py` (read/draft helper), `playbook.md` (voice, offers, rules; every agent reads it each run), `outreach.md` (run instructions for the first agent: Outreach drafts for new website enquiries). Edit the playbook when Mitch gives a standing rule.
 - Known conflict: F2 (day 1 nudge) and F3 (prep email on booking) still email clients directly, which breaks "nothing reaches a client without approval". Decide whether to switch them to write to Approvals instead.
 - Next: save the F12 URL, run the outreach agent once by hand against a TEST lead, then schedule it.
+
+### Cleanup (7 Dec)
+
+- With Mitch's OK, all rows in Pipeline, Approvals, Feedback and Jobs and the two TEST client folders went to the recycle bin. Earlier notes about test rows are out of date.
+- Xero test quotes QU-0002, QU-0003, QU-0005 (all Accepted) still await Mitch's confirmation to delete.
+- F5 Won is overtaken by F4, F15, F16 and F6W. F16 now drafts the onboarding form email to Approvals on a first deposit (re-imported and ON 7 Dec, not yet proven on a real deposit).
+- Referral terms decided 7 Dec (pay after final payment, 90 days, no care plan fee); still to be checked by an accountant or lawyer.
+- Google Business Profile category shows "Basket supplier" and has no phone or hours: to fix.
 
 ### Offers (AUD, ex GST)
 
@@ -276,7 +284,7 @@ Deploying an updated flow:
 ### Automation to do
 
 - [x] **F6 webhook** added by Mitch 28 Nov and tested. The URL lives only in Jotform and F6's trigger; never commit it.
-- [ ] **Google review link.** Blocked: the Google Business Profile (managed by the mitch@mediawisesolutions.com.au Google account) shows "Verification required". Once verified, get the review link from the profile, set `REVIEW` in `ops/flows/build.py`, rebuild F9 and redeploy with Update.
+- [x] **Google review link** (7 Dec): profile verified, `REVIEW` set to https://g.page/r/CTyotO_ZLBYvEBM/review, F9 re-imported and ON.
 - [ ] **Uploads.** If Jotform requires login to view uploads, F6 lists the upload links in Teams instead of saving them.
 - [x] **Test data cleanup** (26 Nov, Mitch approved): deleted the two TEST OneDrive folders (recycle bin), 3 test calendar events and 8 test email copies (Deleted Items). 28 Nov: pipeline rows 1 to 3 (recycle bin), all 12 test Jotform submissions (Jotform trash), `Clients/TEST Webhook Check` (recycle bin) and tonight's test email (Deleted Items) also cleared. SharePoint REST from the browser tab works for list and folder changes; Jotform inbox for submissions.
 - Original list:
@@ -299,4 +307,4 @@ Deploying an updated flow:
 - [ ] **Deploy the campaign tag fix** (on `redesign`, not live): tags were lost when an ad landed on a page without the form. Needs Mitch's OK to push `website-rebuild`.
 - [x] Local `npm run build` works again: `_backup_*` is excluded in `tsconfig.json` (29 Nov).
 - [x] **Ops portal** lists, views, seed tasks, Mediawise Ops page and Teams tab (28 Nov). Open items for Mitch now live in Mediawise Tasks.
-- [ ] **Schedule the three agents.**
+- [x] **Schedule the three agents** (7 Dec): BDM Mondays (`ops/agents/bdm.md`), marketing Fridays (`marketing.md`), health check weekdays (`health.md`). All post to Approvals addressed to Mitch only; nothing writes to Prospects or Agent Log.

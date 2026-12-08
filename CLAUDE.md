@@ -106,10 +106,10 @@ Last updated 7 Dec 2026.
 ### Cleanup (7 Dec)
 
 - With Mitch's OK, all rows in Pipeline, Approvals, Feedback and Jobs and the two TEST client folders went to the recycle bin. Earlier notes about test rows are out of date.
-- Xero test quotes QU-0002, QU-0003, QU-0005 (all Accepted) still await Mitch's confirmation to delete.
+- Xero test quotes QU-0002, QU-0003, QU-0005 deleted 8 Dec with Mitch's OK.
 - F5 Won is overtaken by F4, F15, F16 and F6W. F16 now drafts the onboarding form email to Approvals on a first deposit (re-imported and ON 7 Dec, not yet proven on a real deposit).
 - Referral terms decided 7 Dec (pay after final payment, 90 days, no care plan fee); still to be checked by an accountant or lawyer.
-- Google Business Profile category shows "Basket supplier" and has no phone or hours: to fix.
+- 8 Dec: the "Basket supplier" listing was a spare and is removed. The real profile (personal Google account) is correct on category, phone, website, hours and areas. Also 8 Dec: new description, 8 added services and Public relations firm category removed (Google review pending).
 
 ### Offers (AUD, ex GST)
 
@@ -153,7 +153,7 @@ Monthly subscriptions, `tax_behavior: exclusive`, GST added at checkout, busines
 - Final payment (50% at go live) is a Xero invoice from F8, with F7 ticking it paid. Deposits stay on Stripe.
 - Referral partners (accountants and bookkeepers): 10% of the setup price on a sold build. Draft terms before using.
 - SMS: provider is **Mobile Message** (API). Account username UzBH0Z; the password is entered by Mitch only, never stored in the repo or chat. Plan: a Power Platform custom connector (HTTP basic auth, Mitch types the credentials into the connection dialog) so flows and F11 can send SMS. SMS drafts go through Approvals (Channel SMS) like email. Site wording keeps "email and SMS" until it is live.
-- LinkedIn and Google profile links are in the footer and the organisation `sameAs` (26 Nov). A plain Google review link is still needed for F9.
+- LinkedIn and Google profile links are in the footer and the organisation `sameAs` (26 Nov).
 
 ### Website to do
 
@@ -284,7 +284,7 @@ Deploying an updated flow:
 ### Automation to do
 
 - [x] **F6 webhook** added by Mitch 28 Nov and tested. The URL lives only in Jotform and F6's trigger; never commit it.
-- [x] **Google review link** (7 Dec): profile verified, `REVIEW` set to https://g.page/r/CTyotO_ZLBYvEBM/review, F9 re-imported and ON.
+- [x] **Google review link** (7 Dec): profile verified, `REVIEW` set to https://g.page/r/CcGJKzY-rve-EBM/review (fixed 8 Dec: the real Google profile is on Mitch's PERSONAL Google account, business.google.com/u/1, store code 08450802974017327186; the spare Basket supplier listing on the Mediawise account had its content and managers removed 8 Dec), F9 re-imported.
 - [ ] **Uploads.** If Jotform requires login to view uploads, F6 lists the upload links in Teams instead of saving them.
 - [x] **Test data cleanup** (26 Nov, Mitch approved): deleted the two TEST OneDrive folders (recycle bin), 3 test calendar events and 8 test email copies (Deleted Items). 28 Nov: pipeline rows 1 to 3 (recycle bin), all 12 test Jotform submissions (Jotform trash), `Clients/TEST Webhook Check` (recycle bin) and tonight's test email (Deleted Items) also cleared. SharePoint REST from the browser tab works for list and folder changes; Jotform inbox for submissions.
 - Original list:

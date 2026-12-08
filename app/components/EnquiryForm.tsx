@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BOOKING_URL } from "../lib/content";
 import { readUtm } from "../lib/utm";
+import { track } from "../lib/track";
 import { ABOUT_YOU, QUESTIONS, YES_NO, cleanMobile, visible, type Q } from "../lib/enquiry";
 
 type Answers = Record<string, string | string[]>;
@@ -103,6 +104,7 @@ export default function EnquiryForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ answers: sent, tracking: trackingDetails(), website: honey, token }),
       });
+      if (res.ok) track("generate_lead");
       setStatus(res.ok ? "done" : "failed");
     } catch {
       setStatus("failed");

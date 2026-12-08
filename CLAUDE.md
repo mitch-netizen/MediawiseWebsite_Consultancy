@@ -111,6 +111,11 @@ Last updated 7 Dec 2026.
 - Referral terms decided 7 Dec (pay after final payment, 90 days, no care plan fee); still to be checked by an accountant or lawyer.
 - 8 Dec: the "Basket supplier" listing was a spare and is removed. The real profile (personal Google account) is correct on category, phone, website, hours and areas. Also 8 Dec: new description, 8 added services and Public relations firm category removed (Google review pending).
 
+### Search Console and old domain (8 Dec)
+
+- Google Search Console: domain property mediawisesolutions.au on Mitch's PERSONAL Google account (harrismitch66), verified by a TXT record in Cloudflare (do not remove it). Sitemap submitted, 18 pages found. Mitch chose to keep the business profile and Search Console on the personal account for now.
+- mediawisesolutions.com.au does not resolve (no web or email) and Mitch says it can't be fixed. The Cloudflare login and a Google Workspace account still use that address: move the logins to the .au email, one at a time, with Mitch typing passwords.
+
 ### Offers (AUD, ex GST)
 
 | Offer | Setup | Deposit | Stripe link |

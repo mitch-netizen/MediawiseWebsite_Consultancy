@@ -32,7 +32,6 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-  icons: { icon: "/favicon.ico" },
   other: { "geo.region": "AU-QLD", "geo.placename": "Central Queensland" },
 };
 

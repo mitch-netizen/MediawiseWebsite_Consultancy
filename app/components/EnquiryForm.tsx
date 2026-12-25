@@ -31,8 +31,9 @@ function trackingDetails() {
   return { ...utm, ga_client_id: gaClientId, ref, landing_page: window.location.pathname, referrer: document.referrer.slice(0, 200) };
 }
 
-export default function EnquiryForm() {
-  const [answers, setAnswers] = useState<Answers>({});
+// firstFix: on an offer page, the "fixed first" answer starts on that offer (people can still change it).
+export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
+  const [answers, setAnswers] = useState<Answers>(firstFix ? { first_fix: firstFix } : {});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "failed">("idle");
   const [honey, setHoney] = useState("");

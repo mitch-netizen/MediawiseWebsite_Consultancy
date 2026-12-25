@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { offers, offerPayments, aud, BOOK_PATH, SITE_URL } from "../../lib/content";
+import { offers, offerPayments, aud, BOOK_PATH, SITE_URL, EMAIL, PHONE, PHONE_HREF } from "../../lib/content";
 import { pageMeta } from "../../lib/seo";
 import JsonLd from "../../components/JsonLd";
 import CtaBand from "../../components/CtaBand";
+import EnquiryForm from "../../components/EnquiryForm";
 
 export function generateStaticParams() {
   return offers.map((o) => ({ slug: o.slug }));
@@ -64,7 +65,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
           <div className="btn-row">
             <a className="btn btn-primary" href={offerPayments[o.slug].url} rel="noopener noreferrer">Pay {aud(offerPayments[o.slug].deposit)} + GST deposit to book</a>
             <a className="btn btn-ghost" href={BOOK_PATH}>Book a 20 minute chat</a>
-            <Link className="btn btn-ghost" href="/contact">Send an enquiry</Link>
+            <a className="btn btn-ghost" href="#details">Send an enquiry</a>
           </div>
         </div>
       </section>
@@ -93,6 +94,20 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
             <ul className="crosses">
               {o.excluded.map((e) => <li key={e}>{e}</li>)}
             </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="container split">
+          <div>
+            <h2>Want to see if it fits?</h2>
+            <p>Answer a few quick questions and I&apos;ll reply by email. If it&apos;s not a fit, I&apos;ll tell you straight.</p>
+            <p className="muted small">Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+          </div>
+          <div id="details" className="card featured">
+            <h3>Send me a few details</h3>
+            <EnquiryForm firstFix={o.name} />
           </div>
         </div>
       </section>

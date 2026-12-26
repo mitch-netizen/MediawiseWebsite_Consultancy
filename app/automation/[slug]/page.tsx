@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { offers, offerPayments, aud, BOOK_PATH, SITE_URL, EMAIL, PHONE, PHONE_HREF } from "../../lib/content";
+import { offers, offerPayments, aud, SITE_URL, EMAIL, PHONE, PHONE_HREF } from "../../lib/content";
 import { pageMeta } from "../../lib/seo";
 import JsonLd from "../../components/JsonLd";
 import CtaBand from "../../components/CtaBand";
@@ -64,8 +64,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
           <p className="serif">{o.fixes}</p>
           <div className="btn-row">
             <a className="btn btn-primary" href={offerPayments[o.slug].url} rel="noopener noreferrer">Pay {aud(offerPayments[o.slug].deposit)} + GST deposit to book</a>
-            <a className="btn btn-ghost" href={BOOK_PATH}>Book a 20 minute chat</a>
-            <a className="btn btn-ghost" href="#details">Send an enquiry</a>
+            <a className="btn btn-ghost" href="#details">Book a 20 minute chat</a>
           </div>
         </div>
       </section>
@@ -101,12 +100,12 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
       <section className="section">
         <div className="container split">
           <div>
-            <h2>Want to see if it fits?</h2>
-            <p>Answer a few quick questions and I&apos;ll reply by email. If it&apos;s not a fit, I&apos;ll tell you straight.</p>
+            <h2>Book a 20 minute chat</h2>
+            <p>Your details, then pick a time. 20 minutes, no slides, no hard sell. If it&apos;s not a fit, I&apos;ll tell you straight.</p>
             <p className="muted small">Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
           </div>
           <div id="details" className="card featured">
-            <h3>Send me a few details</h3>
+            <h3>Your details, then pick a time</h3>
             <EnquiryForm firstFix={o.name} />
           </div>
         </div>

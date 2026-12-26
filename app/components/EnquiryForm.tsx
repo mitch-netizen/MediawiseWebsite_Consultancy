@@ -35,7 +35,8 @@ function trackingDetails() {
 // row, then the thank you screen opens the calendar.
 // variant "prepare": the questionnaire sent before the call (/prepare/?id=<pipeline id>&e=<email>), so the call is well used.
 // firstFix: on an offer page, the "fixed first" answer starts on that offer (people can still change it).
-export default function EnquiryForm({ firstFix, variant = "enquiry" }: { firstFix?: string; variant?: "enquiry" | "prepare" } = {}) {
+// leadEmail: for "prepare" shown straight after an enquiry, the email they just gave (the link's ?e= is used otherwise).
+export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }: { firstFix?: string; variant?: "enquiry" | "prepare"; leadEmail?: string } = {}) {
   const prep = variant === "prepare";
   const about = prep ? [] : ABOUT_YOU;
   const questions = prep ? PREP_QUESTIONS : QUESTIONS;
@@ -44,6 +45,7 @@ export default function EnquiryForm({ firstFix, variant = "enquiry" }: { firstFi
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "failed">("idle");
   const [honey, setHoney] = useState("");
   const [token, setToken] = useState("");
+  const [after, setAfter] = useState<"" | "now" | "later">("");
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -108,7 +110,7 @@ export default function EnquiryForm({ firstFix, variant = "enquiry" }: { firstFi
     let lead = { id: "", e: "" };
     try {
       const u = new URLSearchParams(window.location.search);
-      lead = { id: (u.get("id") || "").slice(0, 12), e: (u.get("e") || "").slice(0, 200) };
+      lead = { id: leadEmail ? "" : (u.get("id") || "").slice(0, 12), e: (leadEmail || u.get("e") || "").slice(0, 200) };
     } catch {
       /* ignore */
     }
@@ -138,8 +140,21 @@ export default function EnquiryForm({ firstFix, variant = "enquiry" }: { firstFi
     return (
       <div className="card enq-done" role="status">
         <h2 className="h3-style">Thanks, {String(answers.name || "").split(" ")[0]}. Now pick a time.</h2>
-        <p>Choose a time for your 20 minute chat. Before the call I&apos;ll send you a few quick questions, so we can make the most of it.</p>
+        <p>Choose a time for your 20 minute chat.</p>
         <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Pick a time for the chat<span className="sr-only"> (opens in a new tab)</span></a>
+        <div className="enq-callout" role="note">
+          <h3 className="enq-section" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>Before the call: a short questionnaire</h3>
+          <p>It takes up to 10 minutes and needs to be done before we talk, so we can spend the 20 minutes on what matters to you.</p>
+          {after === "later" ? (
+            <p style={{ fontWeight: 600, marginBottom: 0 }}>No worries. I&apos;ll email it to {String(answers.email || "you")} as soon as you book.</p>
+          ) : after === "now" ? null : (
+            <div className="btn-row" style={{ marginTop: 0 }}>
+              <button type="button" className="btn btn-primary" onClick={() => setAfter("now")}>Do it now</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setAfter("later")}>Email it to me</button>
+            </div>
+          )}
+        </div>
+        {after === "now" ? <div style={{ marginTop: 24 }}><EnquiryForm variant="prepare" leadEmail={String(answers.email || "")} /></div> : null}
       </div>
     );
   }

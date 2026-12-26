@@ -1,5 +1,5 @@
 // Cloudflare Pages Function: receives the pre-call questionnaire (/prepare/), checks it, and passes it to the Power Automate
-// flow that adds the answers to the lead's pipeline row (matched on both the row id and the email in the link).
+// flow that adds the answers to the lead's pipeline row (matched on the email, and on the row id when the link has one).
 // The flow address is a secret (it carries its own signature), so it lives only in the Cloudflare Pages environment
 // variable PREPARE_FLOW_URL and never in the repo or the browser. Until it is set, the form answers not_configured.
 
@@ -38,7 +38,7 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
   const a = data.answers || {};
   const id = String(data.lead?.id || "");
   const email = String(data.lead?.e || "").trim().toLowerCase();
-  if (!/^\d{1,9}$/.test(id) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof a !== "object" || Object.keys(a).length === 0) {
+  if (!/^\d{0,9}$/.test(id) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof a !== "object" || Object.keys(a).length === 0) {
     return json({ ok: false, error: "invalid" }, 422);
   }
 

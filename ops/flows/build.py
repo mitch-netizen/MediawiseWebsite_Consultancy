@@ -46,6 +46,7 @@ SITE = "https://mediawisesolutions667-my.sharepoint.com/personal/mitch_mediawise
 LIST = "Mediawise Pipeline"
 ME = "mitch@mediawisesolutions.au"
 BOOK = "https://bookings.cloud.microsoft/book/MediawiseSolutions1@mediawisesolutions.au/"
+PREP_URL = "https://mediawisesolutions.au/prepare/"   # pre-call questionnaire page; answers come back through F18
 SP, TM, OL = "shared_sharepointonline", "shared_teams", "shared_office365"
 XR, TW, CS = "shared_xero-20mediawise-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c", "shared_twilio", "shared_clicksendsms"
 # Mobile Message custom connector (ops/sms/mobilemessage.swagger.json). The id is only known once the connector exists:
@@ -363,8 +364,8 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
     "actions": {
         **sp_update_safe("Booked", f"{L3}?['ID']", [("Stage", "'Discovery booked'"), ("Discovery date", f"concat({T}?['start'],'Z')"), ("Next action date", f"formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'yyyy-MM-dd')")], {}),
         "Draft_prep_email": approval(f"{L3}?[coalesce({M}?['Email'],'__none__')]", "'Before our chat'",
-            f"Hi @{{{lead_first}}},\n\nLooking forward to our chat on @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')}} at @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')}}.\n\nIf you've got a minute beforehand, have a think about these three. No need to write anything down:\n\n1. What's the one job that eats the most hours in your week?\n2. Roughly how many enquiries or jobs come through in a normal week?\n3. Which systems do you run on now, for example Microsoft 365, Xero or a job system?\n\nThat's it. See you then.\n\n{SIG_TXT}",
-            f"{L3}?['Title']", "Discovery prep", f"{L3}?['ID']", "Lead booked a discovery call. Standard prep email with the three questions.",
+            f"Hi @{{{lead_first}}},\n\nLooking forward to our chat on @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')}} at @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')}}.\n\nSo we can spend the 20 minutes on what matters to you, could you answer a few quick questions first? It takes about 3 minutes, and if a section doesn't fit your business, just pick Not applicable:\n@{{concat('{PREP_URL}?id=',string({L3}?['ID']),'&e=',encodeUriComponent(coalesce({L3}?[coalesce({M}?['Email'],'__none__')],'')))}}\n\nThat's it. See you then.\n\n{SIG_TXT}",
+            f"{L3}?['Title']", "Discovery prep", f"{L3}?['ID']", "Lead booked a discovery call. Standard prep email with the pre-call questionnaire link.",
             {"Booked_save": ["Succeeded", "Failed"]}),
         "Wait_until_30_minutes_before": {"type": "Wait", "runAfter": {"Draft_prep_email": ["Succeeded", "Failed"]}, "inputs": {"until": {"timestamp": f"@{{addMinutes(concat({T}?['start'],'Z'),-30)}}"}}},
         "Remind_Mitch_in_Teams": teams(
@@ -751,6 +752,45 @@ f12["Route"]["else"]["actions"] = {
         "else": {"actions": {"Return_bad_request": resp(400, {"ok": False, "error": "bad_request"}, {})}}}}
 package("F12_Mediawise_Agent_gateway.zip", "F12 Mediawise Agent gateway", "Lets the scheduled agents read the pipeline and feedback, and write Pending drafts to Approvals. Cannot send.",
         {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f12, [SP])
+
+# ---------------- F18 Pre-call questionnaire (26 Dec) ----------------
+# The /prepare/ page posts to the Pages Function functions/api/prepare.ts, which checks Turnstile and forwards
+# { lead: { id, email }, answers } here. The trigger URL is a secret: Cloudflare Pages variable PREPARE_FLOW_URL
+# (Production and Preview), then redeploy. The row must match BOTH the id and the email from the link.
+# Answers are appended to the row's Notes and fill the matching columns; Mitch gets a Teams message.
+T18 = "triggerBody()"
+def pa(k):   # questionnaire answer as text
+    return f"coalesce(string({T18}?['answers']?['{k}']),'')"
+LEAD18 = "first(body('Find_lead'))"
+PREP_LABELS = [("team", "Team size"), ("calls_missed", "Calls unanswered a week"), ("reply_speed", "Web or email reply speed"),
+    ("retype_details", "Retypes client details"), ("accounting", "Accounting software"), ("accounting_which", "Which software"),
+    ("f1_afterhours", "Auto reply after hours"), ("f1_logged", "Enquiries logged in one place"),
+    ("quote_time", "Time to send a quote"), ("f2_template", "Quotes from a template"), ("f2_visit", "Quotes need a visit first"),
+    ("invoice_chasing", "Overdue invoices chased"), ("f3_overdue", "Invoices unpaid past 30 days"),
+    ("f4_email", "New starters fill in paper or emailed forms"), ("f4_agreement", "Staff tickets or licences to track"),
+    ("know_numbers", "Knows last week's numbers"), ("f5_one_place", "Numbers tracked in one place"), ("f5_others", "Others need the numbers")]
+PREP_SOURCES = f"join(coalesce({T18}?['answers']?['sources'],json('[]')),'; ')"
+PREP_TEXT = ("concat(if(empty(" + PREP_SOURCES + "),'',concat('Enquiries come from: '," + PREP_SOURCES + ",decodeUriComponent('%0A')))," +
+    ",".join(f"if(empty({pa(k)}),'',concat('{lbl.replace(chr(39), chr(39) * 2)}: ',{pa(k)},decodeUriComponent('%0A')))" for k, lbl in PREP_LABELS) + ")")
+f18 = column_map_actions({})
+f18["Find_lead"] = {"type": "Query", "runAfter": {"Get_pipeline_items": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+    "where": f"@and(equals(string(item()?['ID']),string({T18}?['lead']?['id'])),equals(toLower(trim(coalesce(item()?[coalesce({M}?['Email'],'__none__')],''))),toLower(trim(coalesce({T18}?['lead']?['email'],'')))),not(empty(trim(coalesce({T18}?['lead']?['email'],'')))))"}}
+f18_save = sp_update_safe("Prep", f"{LEAD18}?['ID']", [
+    ("Notes", f"concat(coalesce({LEAD18}?[coalesce({M}?['Notes'],'__none__')],''),decodeUriComponent('%0A%0A'),'Pre-call questionnaire, ',formatDateTime(convertFromUtc(utcNow(),'{TZ}'),'d MMM yyyy h:mm tt'),':',decodeUriComponent('%0A'),{PREP_TEXT})"),
+    ("Team size", pa("team")), ("Enquiry sources", PREP_SOURCES), ("Quote time", pa("quote_time")), ("Invoice chasing", pa("invoice_chasing")),
+    ("Accounting software", pa("accounting")), ("Retype details", pa("retype_details")), ("Know numbers", pa("know_numbers")),
+], {})
+f18["If_lead_found"] = {"type": "If", "runAfter": {"Find_lead": ["Succeeded"]},
+    "expression": {"greater": ["@length(body('Find_lead'))", 0]},
+    "actions": {
+        **f18_save,
+        "Tell_Mitch": teams(f"<p><b>Pre-call questionnaire in: @{{{LEAD18}?['Title']}}</b></p><p>The answers are in the pipeline row's Notes, ready for your 20 minute chat.</p>", {"Prep_save": ["Succeeded"]}),
+        "Return_ok": resp(200, {"ok": True}, {"Prep_save": ["Succeeded"]}),
+        "Return_save_failed": resp(502, {"ok": False, "error": "save_failed"}, {"Prep_save": ["Failed", "TimedOut"]}),
+    },
+    "else": {"actions": {"Return_no_match": resp(404, {"ok": False, "error": "no_match"}, {})}}}
+package("F18_Mediawise_Precall_questionnaire.zip", "F18 Mediawise Pre-call questionnaire", "Saves answers from the website pre-call questionnaire (/prepare/) to the matching pipeline row and tells Mitch in Teams",
+        {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f18, [SP, TM])
 
 # ---------------- Xero flows (F4, F7, F8): only with --xero ----------------
 if ARGS.xero:

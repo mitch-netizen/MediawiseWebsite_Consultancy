@@ -45,18 +45,18 @@ export const QUESTIONS: Q[] = [
   { id: "accounting_which", label: "Which one?", type: "single", options: ["Xero", "MYOB", "QuickBooks", "Other"], showIf: { id: "accounting", equals: "Yes" } },
   { id: "first_fix", label: "What would you most like fixed first?", type: "single", options: OFFERS },
 
-  // Follow-ups for the chosen first fix
-  { id: "f1_afterhours", label: "Does a missed call or after hours enquiry get an automatic reply today?", type: "yesno", showIf: { id: "first_fix", equals: "Never miss an enquiry" } },
-  { id: "f1_logged", label: "Are new enquiries written down in one place (a CRM or spreadsheet)?", type: "yesno", showIf: { id: "first_fix", equals: "Never miss an enquiry" } },
-  { id: "f2_template", label: "Do you build quotes from a template?", type: "yesno", showIf: { id: "first_fix", equals: "Quotes out the same day" } },
-  { id: "f2_visit", label: "Do most quotes need a site visit or call first?", type: "yesno", showIf: { id: "first_fix", equals: "Quotes out the same day" } },
-  { id: "f3_overdue", label: "Are any invoices sitting unpaid past 30 days right now?", type: "yesno", showIf: { id: "first_fix", equals: "Get paid faster" } },
-  { id: "f3_reminders", label: "Do overdue invoices get a reminder without you having to remember?", type: "yesno", showIf: { id: "first_fix", equals: "Get paid faster" } },
-  { id: "f4_email", label: "Do you collect new client details by emailing back and forth?", type: "yesno", showIf: { id: "first_fix", equals: "Onboarding on autopilot" } },
-  { id: "f4_agreement", label: "Do clients sign anything before you start work?", type: "yesno", showIf: { id: "first_fix", equals: "Onboarding on autopilot" } },
-  { id: "f5_one_place", label: "Are your leads, quotes and payments tracked in one place?", type: "yesno", showIf: { id: "first_fix", equals: "Monday morning numbers" } },
-  { id: "f5_others", label: "Does anyone besides you need those numbers each week?", type: "yesno", showIf: { id: "first_fix", equals: "Monday morning numbers" } },
-  { id: "unsure_hurts", label: "Which one costs you the most?", type: "single", options: ["Lost enquiries", "Slow quotes", "Late payments", "Admin and onboarding", "Not tracking the numbers"], showIf: { id: "first_fix", equals: "Not sure yet" } },
+  // Asked of everyone, whatever fix they pick first, so every lead comes with the same sales data
+  { id: "f1_afterhours", label: "Does a missed call or after hours enquiry get an automatic reply today?", type: "yesno" },
+  { id: "f1_logged", label: "Are new enquiries written down in one place (a CRM or spreadsheet)?", type: "yesno" },
+  { id: "f2_template", label: "Do you build quotes from a template?", type: "yesno" },
+  { id: "f2_visit", label: "Do most quotes need a site visit or call first?", type: "yesno" },
+  { id: "f3_overdue", label: "Are any invoices sitting unpaid past 30 days right now?", type: "yesno" },
+  { id: "f3_reminders", label: "Do overdue invoices get a reminder without you having to remember?", type: "yesno" },
+  { id: "f4_email", label: "Do new starters fill in paper or emailed forms before their first shift?", type: "yesno" },
+  { id: "f4_agreement", label: "Do any of your staff hold tickets or licences you need to keep current, like a white card or RSA?", type: "yesno" },
+  { id: "f5_one_place", label: "Are your leads, quotes and payments tracked in one place?", type: "yesno" },
+  { id: "f5_others", label: "Does anyone besides you need those numbers each week?", type: "yesno" },
+  { id: "unsure_hurts", label: "Which one costs you the most?", type: "single", options: ["Lost enquiries", "Slow quotes", "Late payments", "Admin and onboarding", "Not tracking the numbers"] },
 
   { id: "call_ok", label: "Would you be happy to take a 20 minute call this week to talk it through?", type: "yesno" },
 ];

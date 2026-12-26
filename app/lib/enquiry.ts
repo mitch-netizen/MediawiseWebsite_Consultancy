@@ -1,5 +1,7 @@
-// Questions for the on-site enquiry form. Every question is required. Follow-ups only show (and only count) when
-// their parent answer matches, so people see a short form that still diagnoses the right problem.
+// Questions for the on-site forms. Every shown question is required. Follow-ups only show (and only count) when
+// their parent answer matches.
+// QUESTIONS: the short enquiry form, whose job is to get the 20 minute chat booked.
+// PREP_QUESTIONS: the questionnaire sent before the call (/prepare/), so the call time is well used.
 
 export type Q = {
   id: string;
@@ -34,10 +36,9 @@ export const ABOUT_YOU: Q[] = [
 const NA = "Not applicable";
 const YNA = ["Yes", "No", NA];
 
-// One form for everyone. Each section opens with a question that has a "Not applicable" answer;
-// picking it skips the rest of that section, so a business only answers what fits it.
-export const QUESTIONS: Q[] = [
-  { id: "industry", label: "Industry", type: "single", options: ["Trades and construction", "Professional services", "Health and wellbeing", "Retail and hospitality", "Property", "Other"] },
+// Pre-call questionnaire, the same for everyone. Each section opens with a question that has a "Not applicable"
+// answer; picking it skips the rest of that section, so a business only answers what fits it.
+export const PREP_QUESTIONS: Q[] = [
   { id: "team", label: "Team size", type: "single", options: ["Just me", "2 to 5", "6 to 15", "16 or more"] },
   { id: "sources", label: "Where do your enquiries come from today?", type: "multi", options: ["Phone calls", "Website form", "Email", "Social media", "Referrals", "Other"] },
   { id: "calls_missed", label: "Roughly how many calls go unanswered in a week?", type: "single", options: ["None", "1 to 3", "4 to 10", "More than 10"], showIf: { id: "sources", includes: "Phone calls" } },
@@ -62,10 +63,13 @@ export const QUESTIONS: Q[] = [
   { id: "know_numbers", section: "Your numbers", label: "Could you tell me last week's leads, quotes sent and cash in without digging for it?", type: "single", options: YNA },
   { id: "f5_one_place", section: "Your numbers", label: "Are your leads, quotes and payments tracked in one place?", type: "yesno", showIf: { id: "know_numbers", notEquals: NA } },
   { id: "f5_others", section: "Your numbers", label: "Does anyone besides you need those numbers each week?", type: "yesno", showIf: { id: "know_numbers", notEquals: NA } },
+];
 
-  { id: "first_fix", section: "To finish", label: "What would you most like fixed first?", type: "single", options: OFFERS },
-  { id: "unsure_hurts", section: "To finish", label: "Which one costs you the most?", type: "single", options: ["Lost enquiries", "Slow quotes", "Late payments", "Admin and onboarding", "Not tracking the numbers"], showIf: { id: "first_fix", equals: "Not sure yet" } },
-  { id: "call_ok", section: "To finish", label: "Would you be happy to take a 20 minute call this week to talk it through?", type: "yesno" },
+// Short enquiry form: contact details (ABOUT_YOU) plus these, then straight to the calendar.
+export const QUESTIONS: Q[] = [
+  { id: "industry", label: "Industry", type: "single", options: ["Trades and construction", "Professional services", "Health and wellbeing", "Retail and hospitality", "Property", "Other"] },
+  { id: "first_fix", label: "What would you most like fixed first?", type: "single", options: OFFERS },
+  { id: "unsure_hurts", label: "Which one costs you the most?", type: "single", options: ["Lost enquiries", "Slow quotes", "Late payments", "Admin and onboarding", "Not tracking the numbers"], showIf: { id: "first_fix", equals: "Not sure yet" } },
 ];
 
 export function visible(q: Q, answers: Record<string, string | string[]>): boolean {

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { BOOKING_URL } from "../lib/content";
 import { readUtm } from "../lib/utm";
 import { track } from "../lib/track";
-import { ABOUT_YOU, QUESTIONS, YES_NO, cleanMobile, visible, type Q } from "../lib/enquiry";
+import { ABOUT_YOU, PREP_QUESTIONS, QUESTIONS, YES_NO, cleanMobile, visible, type Q } from "../lib/enquiry";
 
 type Answers = Record<string, string | string[]>;
 
@@ -31,8 +31,14 @@ function trackingDetails() {
   return { ...utm, ga_client_id: gaClientId, ref, landing_page: window.location.pathname, referrer: document.referrer.slice(0, 200) };
 }
 
+// variant "enquiry" (default): the short form whose job is to get the 20 minute chat booked. It creates the pipeline
+// row, then the thank you screen opens the calendar.
+// variant "prepare": the questionnaire sent before the call (/prepare/?id=<pipeline id>&e=<email>), so the call is well used.
 // firstFix: on an offer page, the "fixed first" answer starts on that offer (people can still change it).
-export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
+export default function EnquiryForm({ firstFix, variant = "enquiry" }: { firstFix?: string; variant?: "enquiry" | "prepare" } = {}) {
+  const prep = variant === "prepare";
+  const about = prep ? [] : ABOUT_YOU;
+  const questions = prep ? PREP_QUESTIONS : QUESTIONS;
   const [answers, setAnswers] = useState<Answers>(firstFix ? { first_fix: firstFix } : {});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "failed">("idle");
@@ -44,7 +50,7 @@ export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
     if (!SITE_KEY || !box.current) return;
     const w = window as unknown as { turnstile?: TurnstileApi };
     const draw = () => {
-      if (w.turnstile && box.current && !box.current.hasChildNodes()) w.turnstile.render(box.current, { sitekey: SITE_KEY, action: "enquiry", callback: setToken, "expired-callback": () => setToken("") });
+      if (w.turnstile && box.current && !box.current.hasChildNodes()) w.turnstile.render(box.current, { sitekey: SITE_KEY, action: prep ? "prepare" : "enquiry", callback: setToken, "expired-callback": () => setToken("") });
     };
     if (w.turnstile) {
       draw();
@@ -55,7 +61,7 @@ export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
     s.async = true;
     s.onload = draw;
     document.head.appendChild(s);
-  }, []);
+  }, [prep]);
 
   const set = (id: string, v: string | string[]) => {
     setAnswers((a) => ({ ...a, [id]: v }));
@@ -69,7 +75,7 @@ export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
 
   function validate(): Record<string, string> {
     const errs: Record<string, string> = {};
-    for (const q of [...ABOUT_YOU, ...QUESTIONS]) {
+    for (const q of [...about, ...questions]) {
       if (!visible(q, answers)) continue;
       const a = answers[q.id];
       if (q.type === "multi") {
@@ -97,27 +103,43 @@ export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
     setStatus("sending");
     // Only answers that were shown are sent, so hidden follow-ups never carry stale answers.
     const sent: Answers = {};
-    for (const q of [...ABOUT_YOU, ...QUESTIONS]) if (visible(q, answers)) sent[q.id] = answers[q.id];
-    sent.mobile = cleanMobile(String(answers.mobile)) || String(answers.mobile);
+    for (const q of [...about, ...questions]) if (visible(q, answers)) sent[q.id] = answers[q.id];
+    if (!prep) sent.mobile = cleanMobile(String(answers.mobile)) || String(answers.mobile);
+    let lead = { id: "", e: "" };
     try {
-      const res = await fetch("/api/enquiry", {
+      const u = new URLSearchParams(window.location.search);
+      lead = { id: (u.get("id") || "").slice(0, 12), e: (u.get("e") || "").slice(0, 200) };
+    } catch {
+      /* ignore */
+    }
+    try {
+      const res = await fetch(prep ? "/api/prepare" : "/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers: sent, tracking: trackingDetails(), website: honey, token }),
+        body: JSON.stringify(prep ? { answers: sent, lead, website: honey, token } : { answers: sent, tracking: trackingDetails(), website: honey, token }),
       });
-      if (res.ok) track("generate_lead");
+      if (res.ok && !prep) track("generate_lead");
       setStatus(res.ok ? "done" : "failed");
     } catch {
       setStatus("failed");
     }
   }
 
+  if (status === "done" && prep) {
+    return (
+      <div className="card enq-done" role="status">
+        <h2 className="h3-style">Thanks, that&apos;s everything.</h2>
+        <p>I&apos;ll read through it before we talk, so we can spend the 20 minutes on what matters to you.</p>
+      </div>
+    );
+  }
+
   if (status === "done") {
     return (
       <div className="card enq-done" role="status">
-        <h2 className="h3-style">Got it. Thanks, {String(answers.name || "").split(" ")[0]}.</h2>
-        <p>I&apos;ll read this and reply by email shortly. If you&apos;d rather lock in a time now, grab a 20 minute chat.</p>
-        <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Book a 20 minute chat<span className="sr-only"> (opens in a new tab)</span></a>
+        <h2 className="h3-style">Thanks, {String(answers.name || "").split(" ")[0]}. Now pick a time.</h2>
+        <p>Choose a time for your 20 minute chat. Before the call I&apos;ll send you a few quick questions, so we can make the most of it.</p>
+        <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Pick a time for the chat<span className="sr-only"> (opens in a new tab)</span></a>
       </div>
     );
   }
@@ -166,10 +188,10 @@ export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
 
   return (
     <form className="enquiry" onSubmit={onSubmit} noValidate>
-      <h2 className="h3-style">About you</h2>
-      {ABOUT_YOU.map(field)}
-      <h2 className="h3-style" style={{ marginTop: 40 }}>About the business</h2>
-      {QUESTIONS.filter((q) => visible(q, answers)).map((q, i, shown) => (
+      {prep ? null : <h2 className="h3-style">About you</h2>}
+      {about.map(field)}
+      <h2 className="h3-style" style={{ marginTop: prep ? 0 : 40 }}>About the business</h2>
+      {questions.filter((q) => visible(q, answers)).map((q, i, shown) => (
         q.section && q.section !== shown[i - 1]?.section ? (
           <div key={`s-${q.section}`}>
             <h3 className="enq-section">{q.section}</h3>
@@ -186,7 +208,7 @@ export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
         <p className="enq-err" role="alert">Something went wrong sending that. Please try again, or email me directly.</p>
       ) : null}
       <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
-        {status === "sending" ? "Sending…" : "Send my enquiry"}
+        {status === "sending" ? "Sending…" : prep ? "Send my answers" : "Next: pick a time"}
       </button>
     </form>
   );

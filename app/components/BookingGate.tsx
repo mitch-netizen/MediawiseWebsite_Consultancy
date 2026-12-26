@@ -25,7 +25,7 @@ export default function BookingGate() {
               aria-expanded={choice === "new"}
               onClick={() => { setChoice("new"); setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }}
             >No, I&apos;m new here</button>
-            <p style={{ margin: "8px 0 0", fontSize: "0.95em" }}>A few quick questions first, so the call is useful. About 3 minutes.</p>
+            <p style={{ margin: "8px 0 0", fontSize: "0.95em" }}>Your details first, then pick a time. Under a minute.</p>
           </div>
         </div>
       </div>

@@ -169,7 +169,14 @@ export default function EnquiryForm({ firstFix }: { firstFix?: string } = {}) {
       <h2 className="h3-style">About you</h2>
       {ABOUT_YOU.map(field)}
       <h2 className="h3-style" style={{ marginTop: 40 }}>About the business</h2>
-      {QUESTIONS.filter((q) => visible(q, answers)).map(field)}
+      {QUESTIONS.filter((q) => visible(q, answers)).map((q, i, shown) => (
+        q.section && q.section !== shown[i - 1]?.section ? (
+          <div key={`s-${q.section}`}>
+            <h3 className="enq-section">{q.section}</h3>
+            {field(q)}
+          </div>
+        ) : field(q)
+      ))}
       {/* Honeypot: people never see this, bots tend to fill it in. */}
       <div className="enq-honey" aria-hidden="true">
         <label>Leave this empty<input tabIndex={-1} autoComplete="off" value={honey} onChange={(e) => setHoney(e.target.value)} /></label>

@@ -293,6 +293,8 @@ td a { color: var(--teal-ink); font-weight: 600; }
 /* On-site enquiry form */
 .enquiry { background: var(--white); border: 1px solid var(--rule); border-radius: 4px; padding: 32px; }
 .enq-q { margin: 0 0 24px; }
+.enq-callout { margin-top: 24px; padding: 20px; border: 2px solid var(--teal, #0f766e); border-radius: 4px; background: var(--white); }
+.enq-section { font-size: 18px; margin: 32px 0 16px; padding-top: 24px; border-top: 1px solid var(--rule); }
 .enq-q label, .enq-q legend { display: block; font-weight: 600; color: var(--ink); margin: 0 0 8px; padding: 0; }
 .enq-q fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .enq-q input[type="text"], .enq-q input[type="email"], .enq-q input[type="tel"] { width: 100%; font: inherit; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: var(--white); color: var(--ink); }

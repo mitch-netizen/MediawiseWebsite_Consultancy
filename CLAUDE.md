@@ -116,6 +116,13 @@ Last updated 7 Dec 2026.
 - Google Search Console: domain property mediawisesolutions.au on Mitch's PERSONAL Google account (harrismitch66), verified by a TXT record in Cloudflare (do not remove it). Sitemap submitted, 18 pages found. Mitch chose to keep the business profile and Search Console on the personal account for now.
 - mediawisesolutions.com.au does not resolve (no web or email) and Mitch says it can't be fixed. The Cloudflare login and a Google Workspace account still use that address: move the logins to the .au email, one at a time, with Mitch typing passwords.
 
+### Short booking form and pre-call questionnaire (26 to 28 Dec)
+
+- The enquiry form (`app/components/EnquiryForm.tsx`, `QUESTIONS` in `app/lib/enquiry.ts`) is short: contact details, industry, what to fix first. Its thank you screen opens the calendar and says a questionnaire must be done before the call, with Do it now (opens it on the page) or Email it to me.
+- Questionnaire page `/prepare/` (noindex, `PREP_QUESTIONS`, five sections each with a Not applicable answer that skips the rest) posts to the Pages Function `functions/api/prepare.ts` (Turnstile action `prepare`), which forwards `{ lead: { id, email }, answers }` to flow **F18 "Pre-call questionnaire"** via the Cloudflare var `PREPARE_FLOW_URL` (Production and Preview, set 28 Dec). F18 matches the pipeline row on email (and id when the link has one, else the newest row), appends the answers to Notes, fills Team size, Enquiry sources, Quote time, Invoice chasing, Accounting software, Retype details, Know numbers, and tells Mitch in Teams.
+- **F3 now emails the questionnaire link straight to the prospect when they book, with no Approvals step** (Mitch's call, 27 Dec: the second approved exception to "nothing reaches a client without Approvals"). Skipped if Notes already has "Pre-call questionnaire". One reminder 3 hours before if booked more than 6 hours ahead and still not done. The 30 minute Teams reminder rereads the row.
+- F3 and F18 were imported 28 Dec from `SOL_ONLY=F3_,F18_ python3 build.py --xero` (SOL_ONLY takes a comma list).
+
 ### Offers (AUD, ex GST)
 
 | Offer | Setup | Deposit | Stripe link |

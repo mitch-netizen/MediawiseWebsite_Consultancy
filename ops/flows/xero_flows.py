@@ -288,7 +288,7 @@ f13 = {"Decision": {"type": "If", "runAfter": {}, "expression": {"and": [
         "Send_failed_alert": teams(f"<p><b>Approved SMS to @{{{A}?['Client']}} did not send.</b> Check the Mobile Message connection and the Approvals list.</p>", {"Send_SMS": ["Failed", "TimedOut"]}),
         "Send_failed_text": text_mitch(f"concat('Approved SMS to ',coalesce({A}?['Client'],''),' did not send. Check F13 in Power Automate.')", {"Send_SMS": ["Failed", "TimedOut"]}, urgent=True),
     }, "else": {"actions": {}}}}
-# 29 Dec: a new Pending draft (any channel) texts Mitch a short preview. His YES or NO reply comes back through F20.
+# 29 Dec: a new Pending draft (any channel) texts Mitch a short preview. His YES or NO reply comes back through F21.
 # "New" means Created equals Modified, so later edits never text again. F14's first text drafts are skipped here because F14 texts its own, fuller alert.
 _body13 = f"coalesce({A}?['Draft'],'')"
 _snip13 = f"replace(replace(substring({_body13},0,min(length({_body13}),70)),decodeUriComponent('%0D'),' '),decodeUriComponent('%0A'),' ')"

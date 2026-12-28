@@ -1,18 +1,18 @@
 # =====================================================================================================
-# TEXT ALERTS (29 Dec): F19 Text Mitch, F20 SMS replies, F21 Morning text.
+# TEXT ALERTS (29 Dec): F20 Text Mitch, F21 SMS replies, F22 Morning text.
 # Run by build.py with --xero, after xero_flows.py and before solution.py, so all three go in the solution.
 # They use the Mobile Message SMS custom connector (MM, sender MM_SENDER) that F13 and F15 already use.
 #
-# F19 is a child flow. Other flows call it with text_mitch() (build.py). It answers at once, so the caller never waits,
+# F20 is a child flow. Other flows call it with text_mitch() (build.py). It answers at once, so the caller never waits,
 #     holds non urgent texts between 9 pm and 7 am Brisbane, then texts MITCH_MOBILE.
-# F20 takes inbound SMS from the Cloudflare Pages Function functions/api/sms-inbound.ts, which checks Mobile Message's
+# F21 takes inbound SMS from the Cloudflare Pages Function functions/api/sms-inbound.ts, which checks Mobile Message's
 #     webhook signature first. Mitch's YES or NO approves or rejects a Pending draft; a lead's reply goes onto their
-#     pipeline row and is texted to Mitch. F20's trigger URL is a secret: Cloudflare variable SMS_INBOUND_FLOW_URL.
-# F21 weekdays 7:30 am: how many drafts wait in Approvals. Mondays it also checks the SMS credit.
+#     pipeline row and is texted to Mitch. F21's trigger URL is a secret: Cloudflare variable SMS_INBOUND_FLOW_URL.
+# F22 weekdays 7:30 am: how many drafts wait in Approvals. Mondays it also checks the SMS credit.
 # No flow here texts a client. Client texts still go through Approvals and F13.
 # =====================================================================================================
 
-LOW_CREDIT = 50   # F21 texts Mitch on Mondays when the Mobile Message balance is below this many credits
+LOW_CREDIT = 50   # F22 texts Mitch on Mondays when the Mobile Message balance is below this many credits
 
 def _mm_send(to_expr, msg_expr, ref_expr, idem_expr, after):
     """One SendSms through the Mobile Message connector. Expressions without the leading @. No retry, so nothing sends twice."""
@@ -23,7 +23,7 @@ def _mm_send(to_expr, msg_expr, ref_expr, idem_expr, after):
     a["inputs"]["retryPolicy"] = {"type": "none"}
     return a
 
-# ---------------- F19 Text Mitch (child flow) ----------------
+# ---------------- F20 Text Mitch (child flow) ----------------
 IN = "triggerBody()"
 LOCAL = f"convertFromUtc(utcNow(),'{TZ}')"
 HOUR = f"int(formatDateTime({LOCAL},'HH'))"
@@ -41,7 +41,7 @@ f19 = {
     "Send_text": _mm_send(f"'{MITCH_MOBILE}'", MSG19, f"coalesce({IN}?['text_1'],'alert')", "concat('f19-',workflow()?['run']?['name'])",
                           {"If_quiet_hours": ["Succeeded"]}),
 }
-package("xero/F19_Mediawise_Text_Mitch.zip", F19_NAME, "Child flow: texts Mitch (holds non urgent texts 9 pm to 7 am). Called by F3, F7, F13, F14, F15, F16, F20, F21",
+package("xero/F20_Mediawise_Text_Mitch.zip", F20_NAME, "Child flow: texts Mitch (holds non urgent texts 9 pm to 7 am). Called by F3, F7, F13, F14, F15, F16, F21, F22",
         {"manual": {"type": "Request", "kind": "Button", "inputs": {"schema": {"type": "object", "properties": {
             "text": {"title": "Message", "type": "string", "x-ms-dynamically-added": True, "description": "What the text says", "x-ms-content-hint": "TEXT"},
             "text_1": {"title": "Ref", "type": "string", "x-ms-dynamically-added": True, "description": "approve-<Approvals ID>, or alert", "x-ms-content-hint": "TEXT"},
@@ -49,7 +49,7 @@ package("xero/F19_Mediawise_Text_Mitch.zip", F19_NAME, "Child flow: texts Mitch 
             "required": ["text", "text_1", "boolean"]}}}},
         f19, [MM])
 
-# ---------------- F20 SMS replies (HTTP, from functions/api/sms-inbound.ts) ----------------
+# ---------------- F21 SMS replies (HTTP, from functions/api/sms-inbound.ts) ----------------
 B = "triggerBody()"
 def _au614(x):
     """Any Australian mobile written as 0412..., +61412..., 61412... or with spaces, as 61412345678."""
@@ -64,7 +64,7 @@ FROM20 = "outputs('From_number')"
 MSG20 = f"trim(string(coalesce({B}?['message'],'')))"
 WORDS = f"split({MSG20},' ')"
 WORD1 = f"toUpper(replace(replace(replace(first({WORDS}),'.',''),'!',''),',',''))"
-REF20 = f"string(coalesce({B}?['original_custom_ref'],''))"
+REF21 = f"string(coalesce({B}?['original_custom_ref'],''))"
 DRAFT_ID = "outputs('Draft_id')"
 DRAFT = "body('Get_draft')"
 D_STATUS = f"string(coalesce({DRAFT}?['Status']?['Value'],{DRAFT}?['Status'],''))"
@@ -78,7 +78,7 @@ f20 = {
     "First_word": {"type": "Compose", "runAfter": {"From_number": ["Succeeded"]}, "inputs": "@" + WORD1},
     # The draft number: "YES 42" wins, otherwise the approve-<ID> ref of the text being answered (Mobile Message matches replies to the latest text sent to that number).
     "Draft_id": {"type": "Compose", "runAfter": {"First_word": ["Succeeded"]},
-        "inputs": f"@if(and(greater(length({WORDS}),1),{_digits_only('last(' + WORDS + ')')}),last({WORDS}),if(startsWith({REF20},'approve-'),substring({REF20},8),''))"},
+        "inputs": f"@if(and(greater(length({WORDS}),1),{_digits_only('last(' + WORDS + ')')}),last({WORDS}),if(startsWith({REF21},'approve-'),substring({REF21},8),''))"},
 }
 _approve = team_item(DRAFT_ID, "{\"Status\":\"Approved\"}", {})
 _reject = team_item(DRAFT_ID, "{\"Status\":\"Rejected\",\"RejectReason\":\"Rejected by text\"}", {})
@@ -122,10 +122,10 @@ f20.update({
     "If_from_Mitch": {"type": "If", "runAfter": {"Draft_id": ["Succeeded"]}, "expression": {"equals": [f"@{FROM20}", MITCH_MOBILE]},
         "actions": mitch_actions, "else": {"actions": other_actions}},
 })
-package("xero/F20_Mediawise_SMS_replies.zip", "F20 Mediawise SMS replies", "HTTP trigger for inbound SMS (from functions/api/sms-inbound.ts): Mitch's YES or NO approves or rejects a draft; a lead's reply goes on their pipeline row and to Mitch",
+package("xero/F21_Mediawise_SMS_replies.zip", "F21 Mediawise SMS replies", "HTTP trigger for inbound SMS (from functions/api/sms-inbound.ts): Mitch's YES or NO approves or rejects a draft; a lead's reply goes on their pipeline row and to Mitch",
         {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f20, [SP, TM])
 
-# ---------------- F21 Morning text (weekdays 7:30 am) ----------------
+# ---------------- F22 Morning text (weekdays 7:30 am) ----------------
 OLDEST = "first(body('Get_pending')?['value'])"
 f21 = {
     "Get_pending": sp_get(f"_api/web/lists/getbytitle('{APPROVALS}')/items?$select=Id,Client,Created&$filter=Status eq 'Pending'&$orderby=Created asc&$top=500", {}, JOBS_SITE),
@@ -141,6 +141,6 @@ f21 = {
                 "else": {"actions": {}}},
         }, "else": {"actions": {}}},
 }
-package("xero/F21_Mediawise_Morning_text.zip", "F21 Mediawise Morning text", "Weekdays 7:30 am: texts Mitch how many drafts wait in Approvals; Mondays also checks the Mobile Message credit",
+package("xero/F22_Mediawise_Morning_text.zip", "F22 Mediawise Morning text", "Weekdays 7:30 am: texts Mitch how many drafts wait in Approvals; Mondays also checks the Mobile Message credit",
         {"Recurrence": {"type": "Recurrence", "recurrence": {"frequency": "Week", "interval": 1, "schedule": {"weekDays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "hours": ["7"], "minutes": [30]}, "timeZone": TZ}}},
         f21, [SP, MM])

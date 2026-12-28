@@ -103,6 +103,18 @@ def approval(to, subject, draft, client, agent, pipeline_id, reasoning, after, c
 def teams(body, after):
     return conn(TM, "PostMessageToConversation", {"poster": "Flow bot", "location": "Chat with Flow bot", "body/recipient": ME, "body/messageBody": body}, after)
 
+# ---- Text Mitch (29 Dec): every text to Mitch goes through the child flow F19 (sms_alerts.py). ----
+# F19 answers straight away, so the calling flow never waits. It holds non urgent texts between 9 pm and 7 am Brisbane,
+# then sends through the Mobile Message SMS connector. Ref is the Mobile Message custom_ref: "approve-<Approvals ID>" means
+# a reply of YES or NO to that text approves or rejects that draft (F20). Anything else uses "alert".
+MITCH_MOBILE = "61409265711"   # Mitch's own mobile (0409 265 711, already in the email signature)
+F19_NAME = "F19 Mediawise Text Mitch"
+F19_ID = str(uuid.uuid5(uuid.NAMESPACE_DNS, 'mediawise.flow.' + F19_NAME)).lower()   # same rule as solution.py, so the call finds it
+def text_mitch(message, after, ref="'alert'", urgent=False):
+    """Run the F19 child flow. message and ref are expressions without the leading @. Only works inside the solution."""
+    return {"type": "Workflow", "runAfter": after, "inputs": {"host": {"workflowReferenceName": F19_ID},
+            "body": {"text": "@{" + message + "}", "text_1": "@{" + ref + "}", "boolean": urgent}}}
+
 def sms_actions(prefix, mobile_expr, text, after):
     """Optional SMS step. Returns {} (nothing added, no SMS connection needed) while SMS_PROVIDER is None.
     When on: turns an Australian mobile into +61 format, sends only to +614 numbers, and never stops the flow if it fails.
@@ -398,6 +410,7 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
         "Remind_Mitch_in_Teams": teams(
             f"<p><b>Discovery call in 30 minutes: @{{{L3}?['Title']}}</b></p><p>@{{{L3}?[coalesce({M}?['Contact name'],'__none__')]}} | @{{{L3}?[coalesce({M}?['Mobile'],'__none__')]}} | @{{{L3}?[coalesce({M}?['Email'],'__none__')]}}</p><p>Industry: @{{{L3}?[coalesce({M}?['Industry'],'__none__')]}}<br>Biggest time drain: @{{{L3}?[coalesce({M}?['Biggest time drain'],'__none__')]}}<br>Source: @{{{L3}?[coalesce({M}?['Source'],'__none__')]}} @{{{L3}?[coalesce({M}?['Campaign'],'__none__')]}}<br>Questionnaire: @{{if(contains(coalesce(body('Reread_lead')?[coalesce({M}?['Notes'],'__none__')],''),'Pre-call questionnaire'),'done, answers below','NOT done')}}<br>Notes: @{{body('Reread_lead')?[coalesce({M}?['Notes'],'__none__')]}}</p>",
             {"Reread_lead": ["Succeeded", "Failed"]}),
+        "Text_Mitch_call_soon": text_mitch(f"concat('Call in 30 min: ',{L3}?['Title'],', ',coalesce({L3}?[coalesce({M}?['Contact name'],'__none__')],''),' ',coalesce({L3}?[coalesce({M}?['Mobile'],'__none__')],''),'. Questionnaire ',if(contains(coalesce(body('Reread_lead')?[coalesce({M}?['Notes'],'__none__')],''),'Pre-call questionnaire'),'done.','NOT done.'))", {"Reread_lead": ["Succeeded", "Failed"]}),
     }, "else": {"actions": {
         # Fallback (3 Dec): someone booked the 20 minute chat without sending the enquiry form and has no pipeline row at all.
         # Existing clients already have a row (any stage), so they are left alone. Other calendar events are ignored by the subject check.
@@ -416,6 +429,7 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
                     ("Notes", f"concat('Booked the calendar without the enquiry form. Booking details: ',substring(coalesce({T}?['body'],''),0,min(length(coalesce({T}?['body'],'')),1200)))")], {})[0].items()},
                 "Walkin_create": conn(SP, "HttpRequest", {"dataset": SITE, "parameters/method": "POST", "parameters/uri": f"_api/web/lists/getbytitle('{LIST}')/items", "parameters/headers": {"Accept": "application/json;odata=nometadata", "Content-Type": "application/json;odata=nometadata"}, "parameters/body": "@json(concat('{',join(body('Walkin_pairs'),','),'}'))"}, {"Walkin_pairs": ["Succeeded"]}),
                 "Walkin_alert": teams(f"<p><b>Booked without the enquiry form: @{{first(body('Guest_emails'))}}</b></p><p>Call on @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')}} at @{{formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')}}. A basic pipeline row was added (Discovery booked). Check the booking details and ask them the discovery questions on the call.</p>", {"Walkin_create": ["Succeeded", "Failed"]}),
+                "Walkin_text": text_mitch(f"concat('New booking without the form: ',first(body('Guest_emails')),', ',formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'ddd d MMM h:mm tt'),'. Pipeline row added.')", {"Walkin_create": ["Succeeded", "Failed"]}),
             }, "else": {"actions": {}}},
     }}}
 package("F3_Mediawise_Discovery_booked.zip", "F3 Mediawise Discovery booked", "When a lead books a call: update the pipeline, email the pre-call questionnaire (automatic), remind them 3 hours before if not done, remind Mitch 30 minutes before",
@@ -823,6 +837,7 @@ package("F18_Mediawise_Precall_questionnaire.zip", "F18 Mediawise Pre-call quest
 # ---------------- Xero flows (F4, F7, F8): only with --xero ----------------
 if ARGS.xero:
     exec(compile(open(os.path.join(HERE, "xero_flows.py")).read(), "xero_flows.py", "exec"), globals())
+    exec(compile(open(os.path.join(HERE, "sms_alerts.py")).read(), "sms_alerts.py", "exec"), globals())
     exec(compile(open(os.path.join(HERE, "solution.py")).read(), "solution.py", "exec"), globals())
 else:
     print("note: F4, F7, F8 not built (they need the Xero connector). Use --xero once it is connected.")

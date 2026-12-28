@@ -67,6 +67,16 @@ def xj(name):
     return f"json(string(coalesce(body('{name}')?['body'],body('{name}'),json('{{}}'))))"
 
 
+def text_mitch_direct(message, after):
+    """Text Mitch straight through the Mobile Message connector, for flows outside the solution's fixed ids (F15). No quiet hours."""
+    m = {"to": MITCH_MOBILE, "message": "@{" + message + "}", "custom_ref": "alert"}
+    if MM_SENDER:
+        m["sender"] = MM_SENDER
+    a = conn(MM, "SendSms", {"body/messages": [m]}, after)
+    a["inputs"]["retryPolicy"] = {"type": "none"}
+    return a
+
+
 def xero_contact_actions(prefix, name_expr, email_expr, after):
     """Finds the Xero contact by exact name, creates it if missing, leaves the id in variable ContactId."""
     q = f"concat('/Contacts?where=',encodeUriComponent(concat('Name==\"',replace({name_expr},'\"',''),'\"')))"
@@ -199,14 +209,16 @@ f7["For_each_paid_invoice"] = {"type": "Foreach", "foreach": f"@coalesce({xj('Ge
                                already("Deposit paid"), {"equals": [f"@empty({M}?['Deposit paid'])", False]}]},
         "actions": {"Tick_deposit_paid": sp_update(f"{ROW}?['ID']", "@" + dep_set, {}), **stage_acts,
                     **jobs_upsert("Deposit_job", ROW, "deposit", "Deposit paid", {"Tick_deposit_paid": ["Succeeded"]}),
-                    "Deposit_alert": teams(f"<p><b>Deposit paid: @{{{V7}?['Contact']?['Name']}}.</b> Stage moved to Build. Time to start.</p>", {"Stage_save": ["Succeeded", "Failed"]})},
+                    "Deposit_alert": teams(f"<p><b>Deposit paid: @{{{V7}?['Contact']?['Name']}}.</b> Stage moved to Build. Time to start.</p>", {"Stage_save": ["Succeeded", "Failed"]}),
+                    "Deposit_text": text_mitch(f"concat('Paid in Xero: ',{V7}?['Contact']?['Name'],' deposit $',formatNumber(float(coalesce({V7}?['Total'],0)),'#,##0'),' inc GST. Stage now Build.')", {"Stage_save": ["Succeeded", "Failed"]})},
         "else": {"actions": {}}},
     "If_final_invoice": {"type": "If", "runAfter": {"If_deposit_invoice": ["Succeeded", "Failed"]},
         "expression": {"and": [{"greater": ["@length(body('Row_for_invoice'))", 0]}, {"equals": [f"@startsWith(toLower(coalesce({V7}?['Reference'],'')),'final')", True]},
                                already("Final paid"), {"equals": [f"@empty({M}?['Final paid'])", False]}]},
         "actions": {"Tick_final_paid": sp_update(f"{ROW}?['ID']", "@" + fin_set, {}),
                     **jobs_upsert("Final_job", ROW, "final", "Final invoice paid", {"Tick_final_paid": ["Succeeded"]}),
-                    "Final_alert": teams(f"<p><b>Final invoice paid: @{{{V7}?['Contact']?['Name']}}.</b></p>", {"Tick_final_paid": ["Succeeded"]})},
+                    "Final_alert": teams(f"<p><b>Final invoice paid: @{{{V7}?['Contact']?['Name']}}.</b></p>", {"Tick_final_paid": ["Succeeded"]}),
+                    "Final_text": text_mitch(f"concat('Paid in Xero: ',{V7}?['Contact']?['Name'],' final invoice $',formatNumber(float(coalesce({V7}?['Total'],0)),'#,##0'),' inc GST.')", {"Tick_final_paid": ["Succeeded"]})},
         "else": {"actions": {}}},
 }}
 package("xero/F7_Mediawise_Payment_received.zip", "F7 Mediawise Payment received", "NEEDS XERO: every 2 hours, ticks Deposit paid or Final paid from paid Xero invoices and updates Mediawise Jobs",
@@ -271,9 +283,23 @@ f13 = {"Decision": {"type": "If", "runAfter": {}, "expression": {"and": [
                 "Mark_sent": team_item(f"{A}?['ID']", "{\"Status\":\"Sent\"}", {}),
                 "Log_feedback": feedback_row("if(equals(" + A_STATUS + ",'Approved'),'Approved unchanged','Edited')", {"Mark_sent": ["Succeeded"]}),
             },
-            "else": {"actions": {"Provider_rejected_alert": teams(f"<p><b>SMS to @{{{A}?['Client']}} was refused by Mobile Message:</b> @{{coalesce({SMS_RES}?['error'],'no reason given')}}. Check the number and your SMS credit.</p>", {})}}},
+            "else": {"actions": {"Provider_rejected_alert": teams(f"<p><b>SMS to @{{{A}?['Client']}} was refused by Mobile Message:</b> @{{coalesce({SMS_RES}?['error'],'no reason given')}}. Check the number and your SMS credit.</p>", {}),
+                "Provider_rejected_text": text_mitch(f"concat('SMS to ',coalesce({A}?['Client'],''),' was refused by Mobile Message: ',coalesce({SMS_RES}?['error'],'no reason given'))", {}, urgent=True)}}},
         "Send_failed_alert": teams(f"<p><b>Approved SMS to @{{{A}?['Client']}} did not send.</b> Check the Mobile Message connection and the Approvals list.</p>", {"Send_SMS": ["Failed", "TimedOut"]}),
+        "Send_failed_text": text_mitch(f"concat('Approved SMS to ',coalesce({A}?['Client'],''),' did not send. Check F13 in Power Automate.')", {"Send_SMS": ["Failed", "TimedOut"]}, urgent=True),
     }, "else": {"actions": {}}}}
+# 29 Dec: a new Pending draft (any channel) texts Mitch a short preview. His YES or NO reply comes back through F20.
+# "New" means Created equals Modified, so later edits never text again. F14's first text drafts are skipped here because F14 texts its own, fuller alert.
+_body13 = f"coalesce({A}?['Draft'],'')"
+_snip13 = f"replace(replace(substring({_body13},0,min(length({_body13}),70)),decodeUriComponent('%0D'),' '),decodeUriComponent('%0A'),' ')"
+_what13 = f"if(equals({A_CHANNEL},'Email'),coalesce({A}?['Subject'],''),{_snip13})"
+f13["If_new_draft"] = {"type": "If", "runAfter": {}, "expression": {"and": [
+        {"equals": [f"@{A_STATUS}", "Pending"]},
+        {"equals": [f"@string({A}?['Created'])", f"@string({A}?['Modified'])"]},
+        {"not": {"contains": [f"@coalesce({A}?['Reasoning'],'')", "New enquiry with a mobile number"]}}]},
+    "actions": {"Text_preview": text_mitch(f"concat('Draft ',string({A}?['ID']),' for ',coalesce({A}?['Client'],''),' (',{A_CHANNEL},'): ',{_what13},'. Reply YES to send or NO to bin.')", {},
+                                           ref=f"concat('approve-',string({A}?['ID']))")},
+    "else": {"actions": {}}}
 package("xero/F13_Mediawise_Send_approved_SMS.zip", "F13 Mediawise Send approved SMS", "NEEDS MOBILE MESSAGE: sends SMS drafts Mitch has approved in Mediawise Approvals, then marks them Sent and logs feedback",
         {"When_an_approval_is_created_or_modified": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']",
             "runtimeConfiguration": {"concurrency": {"runs": 1}},
@@ -291,6 +317,12 @@ inner14 = sms_draft("Lead_sms", col(T14, "Mobile"),
     f"@{{concat('Hi ',first(split(coalesce({col(T14, 'Contact name')},'there'),' ')),', thanks for getting in touch. It is Mitch from Mediawise Solutions. Grab a 20 minute chat here: {BOOK} {SMS_STOP}')}}",
     col(T14, "Title"), "Outreach", f"int(coalesce({T14}?['ID'],0))",
     "New enquiry with a mobile number. Standard first text with the booking link.", [])
+_t14 = f"concat('New enquiry: ',coalesce({col(T14, 'Title')},''),', ',coalesce({col(T14, 'Contact name')},''),' ',coalesce({col(T14, 'Mobile')},''),'. Fix first: ',coalesce({col(T14, 'Offer interest')},{col(T14, 'Biggest time drain')},'not given'),'.')"
+_draft_id14 = "string(coalesce(body('Lead_sms_draft')?['Id'],body('Lead_sms_draft')?['d']?['Id'],''))"
+inner14["Lead_sms_if_mobile"]["actions"]["Text_Mitch_new_lead"] = text_mitch(f"concat({_t14},' First text ',{_draft_id14},' is ready. Reply YES to send it.')",
+    {"Lead_sms_draft": ["Succeeded"]}, ref=f"concat('approve-',{_draft_id14})")
+inner14["Lead_sms_if_mobile"]["actions"]["Text_Mitch_draft_failed"] = text_mitch(f"concat({_t14},' The first text could not be drafted, so check Approvals.')", {"Lead_sms_draft": ["Failed", "TimedOut"]})
+inner14["Lead_sms_if_mobile"]["else"]["actions"]["Text_Mitch_no_mobile"] = text_mitch(f"concat({_t14},' No Australian mobile, so no first text.')", {})
 f14["If_new_enquiry"] = {"type": "If", "runAfter": {"Column_map": ["Succeeded"]}, "expression": {"and": [
         {"equals": [f"@coalesce({col(T14, 'Stage')}?['Value'],{col(T14, 'Stage')})", "Contacted"]}, {"equals": [f"@empty({col(T14, 'Mobile')})", False]}]},
     "actions": inner14, "else": {"actions": {}}}
@@ -409,6 +441,10 @@ accept_actions = {
                     f"{R15}?['Title']", "Proposal", f"int({R15}?['ID'])", "Client accepted on the agreement page (SMS verified). Deposit link for the offer.", {})},
                 "else": {"actions": {"Bespoke_alert": teams(f"<p><b>@{{{R15}?['Title']}} accepted, but the offer is bespoke or not recognised.</b> Send the deposit details by hand.</p>", {})}}},
             "Accepted_alert": teams(f"<p><b>Agreement accepted: @{{{R15}?['Title']}}</b> by @{{{T15('name')}}} (code checked by text). Signed, Stage Won. The deposit email is waiting in Approvals.</p>", {ac_last: ["Succeeded"]}),
+            # 29 Dec: F15's live id is not the solution id, so these two steps are added in the designer, not by import.
+            # They text Mitch straight through the Mobile Message connector F15 already uses (no child flow).
+            "Accepted_text": text_mitch_direct(f"concat('Signed: ',{R15}?['Title'],' accepted on the agreement page (',{T15('name')},'). Stage Won. Deposit email draft is next.')", {ac_last: ["Succeeded"]}),
+            "Accept_failed_text": text_mitch_direct(f"concat('Accept FAILED to save for ',{R15}?['Title'],'. The client saw an error. Check F15 now.')", {ac_last: ["Failed", "TimedOut"]}),
             "Quote_failed_alert": teams(f"<p>Agreement accepted for @{{{R15}?['Title']}} but Xero would not mark the quote Accepted. Mark it by hand in Xero.</p>", {"Mark_quote_accepted": ["Failed", "TimedOut"]}),
             "Return_accepted": resp(200, {"ok": True}, {ac_last: ["Succeeded"]}),
             "Return_accept_failed": resp(500, {"ok": False, "error": "save_failed"}, {ac_last: ["Failed", "TimedOut"]}),
@@ -454,12 +490,14 @@ f16["For_each_session"] = {"type": "Foreach", "foreach": "@body('Paid_sessions')
     "If_matched": {"type": "If", "runAfter": {"Row_for_session": ["Succeeded"]}, "expression": {"greater": ["@length(body('Row_for_session'))", 0]},
         "actions": {"Tick_deposit_paid": sp_update(f"{R16}?['ID']", "@" + dep_set.replace("ROW", R16).replace(M, M), {}), **_pay_stage,
                     **jobs_upsert("Stripe_job", R16, "deposit", "Deposit paid (Stripe)", {"Tick_deposit_paid": ["Succeeded"]}),
-                    "Deposit_alert": teams(f"<p><b>Deposit paid on Stripe: @{{{R16}?['Title']}}.</b> $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Stage moved to Build. Time to start.</p>", {"StripePay_save": ["Succeeded", "Failed"]})},
+                    "Deposit_alert": teams(f"<p><b>Deposit paid on Stripe: @{{{R16}?['Title']}}.</b> $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Stage moved to Build. Time to start.</p>", {"StripePay_save": ["Succeeded", "Failed"]}),
+                    "Deposit_text": text_mitch(f"concat('Paid on Stripe: ',{R16}?['Title'],' deposit $',formatNumber(div(float(coalesce({S16}?['amount_subtotal'],0)),100),'#,##0'),' + GST. Stage now Build.')", {"StripePay_save": ["Succeeded", "Failed"]})},
         "else": {"actions": {
             "Unmatched_alert": {"type": "If", "runAfter": {}, "expression": {"and": [
                 {"greater": [f"@int(coalesce({S16}?['created'],0))", f"@sub({_now_s},1500)"]},
                 {"equals": ["@length(body('Row_for_session'))", 0]}]},
-                "actions": {"Unmatched_teams": teams(f"<p><b>Stripe payment with no matching pipeline row.</b> @{{{S16}?['customer_details']?['email']}}, $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Tick Deposit paid by hand, or fix the email on the row.</p>", {})},
+                "actions": {"Unmatched_teams": teams(f"<p><b>Stripe payment with no matching pipeline row.</b> @{{{S16}?['customer_details']?['email']}}, $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Tick Deposit paid by hand, or fix the email on the row.</p>", {}),
+                    "Unmatched_text": text_mitch(f"concat('Stripe payment with no pipeline row: ',coalesce({S16}?['customer_details']?['email'],''),' $',formatNumber(div(float(coalesce({S16}?['amount_subtotal'],0)),100),'#,##0'),'. Tick Deposit paid by hand.')", {})},
                 "else": {"actions": {}}}}}},
 }}
 # Once the deposit is recorded, draft the onboarding email into Approvals (first deposit only: R16 holds the row as it was before the tick).

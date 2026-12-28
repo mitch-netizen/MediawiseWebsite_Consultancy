@@ -15,7 +15,7 @@ Last updated 7 Dec 2026.
   - `redesign` is the working branch (preview at redesign.mediawisewebsite-consultancy.pages.dev).
   - Workflow: commit on `redesign`, build, then fast forward and push `website-rebuild`. A change merged into `redesign` is NOT live until `website-rebuild` is pushed. That's what happened with the Stripe links: they sat on `redesign` until 25 Nov.
 - Content lives in `app/lib/content.ts`: areas, offers, bundles, faqs and Stripe deposit links.
-- SEO: `app/lib/seo.ts` (pageMeta), JSON-LD in layout and pages, `app/robots.ts` allows AI crawlers, `llms.txt` and `llms-full.txt` routes, and `app/sitemap.ts`.
+- SEO: `app/lib/seo.ts` (pageMeta), JSON-LD in layout and pages, `app/robots.txt/route.ts` allows AI crawlers and sets Content-Signal (search, ai-input, ai-train all yes), `llms.txt` and `llms-full.txt` routes, and `app/sitemap.ts`.
 - Positioning: only the five automation builds are fixed scope and fixed price. Everything else (marketing, sales, diagnostics, part time leadership) is bespoke. Keep wording consistent with that.
 
 ### Enquiry form (live 3 Dec, replaces Jotform for leads)

@@ -103,16 +103,16 @@ def approval(to, subject, draft, client, agent, pipeline_id, reasoning, after, c
 def teams(body, after):
     return conn(TM, "PostMessageToConversation", {"poster": "Flow bot", "location": "Chat with Flow bot", "body/recipient": ME, "body/messageBody": body}, after)
 
-# ---- Text Mitch (29 Dec): every text to Mitch goes through the child flow F19 (sms_alerts.py). ----
-# F19 answers straight away, so the calling flow never waits. It holds non urgent texts between 9 pm and 7 am Brisbane,
+# ---- Text Mitch (29 Dec): every text to Mitch goes through the child flow F20 (sms_alerts.py). ----
+# F20 answers straight away, so the calling flow never waits. It holds non urgent texts between 9 pm and 7 am Brisbane,
 # then sends through the Mobile Message SMS connector. Ref is the Mobile Message custom_ref: "approve-<Approvals ID>" means
-# a reply of YES or NO to that text approves or rejects that draft (F20). Anything else uses "alert".
+# a reply of YES or NO to that text approves or rejects that draft (F21). Anything else uses "alert".
 MITCH_MOBILE = "61409265711"   # Mitch's own mobile (0409 265 711, already in the email signature)
-F19_NAME = "F19 Mediawise Text Mitch"
-F19_ID = str(uuid.uuid5(uuid.NAMESPACE_DNS, 'mediawise.flow.' + F19_NAME)).lower()   # same rule as solution.py, so the call finds it
+F20_NAME = "F20 Mediawise Text Mitch"
+F20_ID = str(uuid.uuid5(uuid.NAMESPACE_DNS, 'mediawise.flow.' + F20_NAME)).lower()   # same rule as solution.py, so the call finds it
 def text_mitch(message, after, ref="'alert'", urgent=False):
-    """Run the F19 child flow. message and ref are expressions without the leading @. Only works inside the solution."""
-    return {"type": "Workflow", "runAfter": after, "inputs": {"host": {"workflowReferenceName": F19_ID},
+    """Run the F20 child flow. message and ref are expressions without the leading @. Only works inside the solution."""
+    return {"type": "Workflow", "runAfter": after, "inputs": {"host": {"workflowReferenceName": F20_ID},
             "body": {"text": "@{" + message + "}", "text_1": "@{" + ref + "}", "boolean": urgent}}}
 
 def sms_actions(prefix, mobile_expr, text, after):

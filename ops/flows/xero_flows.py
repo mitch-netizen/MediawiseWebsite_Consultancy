@@ -317,7 +317,8 @@ inner14 = sms_draft("Lead_sms", col(T14, "Mobile"),
     f"@{{concat('Hi ',first(split(coalesce({col(T14, 'Contact name')},'there'),' ')),', thanks for getting in touch. It is Mitch from Mediawise Solutions. Grab a 20 minute chat here: {BOOK} {SMS_STOP}')}}",
     col(T14, "Title"), "Outreach", f"int(coalesce({T14}?['ID'],0))",
     "New enquiry with a mobile number. Standard first text with the booking link.", [])
-_t14 = f"concat('New enquiry: ',coalesce({col(T14, 'Title')},''),', ',coalesce({col(T14, 'Contact name')},''),' ',coalesce({col(T14, 'Mobile')},''),'. Fix first: ',coalesce({col(T14, 'Offer interest')},{col(T14, 'Biggest time drain')},'not given'),'.')"
+# Offer interest is a Choice column: the trigger hands it over as an object, so read its Value (same as Stage above).
+_t14 = f"concat('New enquiry: ',coalesce({col(T14, 'Title')},''),', ',coalesce({col(T14, 'Contact name')},''),' ',coalesce({col(T14, 'Mobile')},''),'. Fix first: ',coalesce({col(T14, 'Offer interest')}?['Value'],{col(T14, 'Biggest time drain')},'not given'),'.')"
 _draft_id14 = "string(coalesce(body('Lead_sms_draft')?['Id'],body('Lead_sms_draft')?['d']?['Id'],''))"
 inner14["Lead_sms_if_mobile"]["actions"]["Text_Mitch_new_lead"] = text_mitch(f"concat({_t14},' First text ',{_draft_id14},' is ready. Reply YES to send it.')",
     {"Lead_sms_draft": ["Succeeded"]}, ref=f"concat('approve-',{_draft_id14})")

@@ -309,6 +309,8 @@ td a { color: var(--teal-ink); font-weight: 600; }
 .enq-honey { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .enquiry button[type="submit"] { margin-top: 8px; }
 .enq-done { padding: 32px; }
+.card.featured .enquiry, .card.featured .enq-done, .card.featured .enq-callout { color: var(--ink); }
+.card.featured .enq-done p, .card.featured .enq-callout p { color: var(--body); }
 
 /* Footer */
 .site-footer { background: var(--navy-deep); padding: 72px 0 40px; }

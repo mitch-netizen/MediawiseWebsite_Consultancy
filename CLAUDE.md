@@ -123,6 +123,15 @@ Last updated 7 Dec 2026.
 - **F3 now emails the questionnaire link straight to the prospect when they book, with no Approvals step** (Mitch's call, 27 Dec: the second approved exception to "nothing reaches a client without Approvals"). Skipped if Notes already has "Pre-call questionnaire". One reminder 3 hours before if booked more than 6 hours ahead and still not done. The 30 minute Teams reminder rereads the row.
 - F3 and F18 were imported 28 Dec from `SOL_ONLY=F3_,F18_ python3 build.py --xero` (SOL_ONLY takes a comma list).
 
+### Text alerts and approve by text (29 Dec, branch text-alerts, NOT yet imported)
+
+- **F19 "Text Mitch"** (child flow, solution id 262055ef-658d-5020-855e-c80210518c34): callers use `text_mitch()` in build.py. Answers the caller at once, holds non urgent texts 9 pm to 7 am Brisbane, then Mobile Message SendSms to `MITCH_MOBILE` (61409265711) from `MM_SENDER`. Ref `approve-<Approvals ID>` means a YES or NO reply acts on that draft; otherwise `alert`.
+- Texts to Mitch from: F3 (booking without the form, call in 30 min), F7 and F16 (payments, unmatched Stripe payment), F13 (preview of every NEW Pending draft, skipped for F14 drafts; SMS refusals and failures), F14 (new enquiry with the first text ready to approve). F15 texts on accept through `text_mitch_direct()` (its live id 5507f8de is not the solution id, so that step is added in the designer, not imported).
+- **F20 "SMS replies"** (HTTP, URL in Cloudflare var `SMS_INBOUND_FLOW_URL`): fed by `functions/api/sms-inbound.ts`, which checks Mobile Message's X-MM-Signature (HMAC SHA-256 of "timestamp.raw body", var `MM_WEBHOOK_SECRET`, max 5 minutes old). From Mitch's mobile: YES or Y approves, NO or N rejects a Pending draft ("YES 42" names the draft; otherwise Mobile Message's original_custom_ref). From anyone else: appended to the matching pipeline row's Notes, STOP sets the "SMS opt out" column (if it exists), and Mitch gets a text and a Teams post.
+- **F21 "Morning text"**: weekdays 7:30 am, count and age of Pending drafts; Mondays also Mobile Message credit below `LOW_CREDIT` (50).
+- No client is texted by any of this. Client texts still go through Approvals and F13.
+- Import file: `SOL_ONLY=F3_,F7_,F13_,F14_,F16_,F19_,F20_,F21_ python3 build.py --xero`. Setup steps (Mitch's): import, check each flow is On and F19's Run only users connection, F15 designer step, merge the branch, set the two Cloudflare vars, Mobile Message signing secret and inbound webhook URL https://mediawisesolutions.au/api/sms-inbound, then the TEST enquiry check.
+
 ### Offers (AUD, ex GST)
 
 | Offer | Setup | Deposit | Stripe link |

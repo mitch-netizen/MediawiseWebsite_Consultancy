@@ -123,7 +123,8 @@ f20.update({
         "actions": mitch_actions, "else": {"actions": other_actions}},
 })
 package("xero/F21_Mediawise_SMS_replies.zip", "F21 Mediawise SMS replies", "HTTP trigger for inbound SMS (from functions/api/sms-inbound.ts): Mitch's YES or NO approves or rejects a draft; a lead's reply goes on their pipeline row and to Mitch",
-        {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f20, [SP, TM])
+        # One run at a time, so two replies from the same lead can't both rewrite Notes from the same read.
+        {"manual": {"type": "Request", "kind": "Http", "runtimeConfiguration": {"concurrency": {"runs": 1}}, "inputs": {"method": "POST"}}}, f20, [SP, TM])
 
 # ---------------- F22 Morning text (weekdays 7:30 am) ----------------
 OLDEST = "first(body('Get_pending')?['value'])"

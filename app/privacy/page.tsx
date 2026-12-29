@@ -10,7 +10,7 @@ export default function Privacy() {
       <div className="container legal">
         <span className="eyebrow">Legal</span>
         <h1>Privacy policy</h1>
-        <p className="muted">Last updated 8 December 2026.</p>
+        <p className="muted">Last updated 29 December 2026.</p>
         <p>
           Mediawise Solutions (ABN {ABN}) is run by Mitch Harris, a sole trader based in Central Queensland. This page explains what personal information I collect, why, and what you can do about it. I handle personal information in line with the Australian Privacy Principles.
         </p>
@@ -21,7 +21,7 @@ export default function Privacy() {
           <li><strong>Bookings.</strong> When you book a 20 minute chat: your name, email and any details you add, held in Microsoft Outlook Bookings and my calendar.</li>
           <li><strong>Accepting a proposal.</strong> When you accept a proposal online, I text a security code to your mobile and record the time, the name you type, the last digits of the mobile you verified, your IP address and your device and browser type, as proof of the acceptance.</li>
           <li><strong>Clients.</strong> Onboarding answers, agreements, invoices and payment records, and the access I need to the business systems I build in.</li>
-          <li><strong>Website use.</strong> Pages visited, device and browser type, and how you reached the site, including campaign tags in the link you clicked (for example, which ad). This uses cookies and similar technology from analytics and advertising providers such as Google and Meta, where those are switched on.</li>
+          <li><strong>Website use.</strong> Pages visited, device and browser type, and how you reached the site, including campaign tags in the link you clicked (for example, which ad). This uses cookies and similar technology from analytics, advertising and customer record providers such as Google, Meta and HubSpot, where those are switched on.</li>
         </ul>
 
         <h2>Why I collect it</h2>
@@ -43,6 +43,7 @@ export default function Privacy() {
           <li>Anthropic (the Claude AI assistant, which helps me prepare drafts)</li>
           <li>Cloudflare (website hosting, website forms, spam checks and security)</li>
           <li>Google and Meta (website analytics and advertising measurement, where used)</li>
+          <li>HubSpot (customer records, and website analytics that link visits to enquiries)</li>
         </ul>
         <p>I may also disclose information where the law requires it, or with your consent.</p>
 
@@ -53,7 +54,7 @@ export default function Privacy() {
 
         <h2>Cookies and ad measurement</h2>
         <p>
-          The site may use cookies to measure visits and the results of advertising. You can block or clear cookies in your browser settings, or opt out of Google and Meta ad personalisation in your account settings with those providers. The site still works without them.
+          The site may use cookies from Google, Meta and HubSpot to measure visits and the results of advertising. You can block or clear cookies in your browser settings, or opt out of Google and Meta ad personalisation in your account settings with those providers. The site still works without them.
         </p>
 
         <h2>Keeping it safe, and how long</h2>

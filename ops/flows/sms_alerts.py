@@ -117,7 +117,8 @@ _r_acts["Reply_save"] = sp_update(f"{SMS_REPLY_ROW}?['ID']", _r_body, {_r_last: 
 other_actions["If_lead_found"] = {"type": "If", "runAfter": {"Find_lead_by_mobile": ["Succeeded"]}, "expression": {"greater": ["@length(body('Find_lead_by_mobile'))", 0]},
     "actions": {**_r_acts,
         "Reply_text": text_mitch(f"concat('Text from ',coalesce({C(SMS_REPLY_ROW, 'Contact name')},''),' (',coalesce({SMS_REPLY_ROW}?['Title'],''),'): ',{MSG20},if({IS_STOP},' (they opted out of texts)',''))", {"Reply_save": ["Succeeded", "Failed"]}),
-        "Reply_teams": teams(f"<p><b>Text from @{{{SMS_REPLY_ROW}?['Title']}}:</b> @{{{MSG20}}}</p><p>Added to the Notes on their pipeline row.@{{if({IS_STOP},' They opted out of texts.','')}}</p>", {"Reply_save": ["Succeeded", "Failed"]})},
+        "Reply_teams": teams(f"<p><b>Text from @{{{SMS_REPLY_ROW}?['Title']}}:</b> @{{{MSG20}}}</p><p>Added to the Notes on their pipeline row.@{{if({IS_STOP},' They opted out of texts.','')}}</p>", {"Reply_save": ["Succeeded", "Failed"]}),
+        "Log_reply": log_hubspot(C(SMS_REPLY_ROW, 'Email'), FROM20, C(SMS_REPLY_ROW, 'Contact name'), f"{SMS_REPLY_ROW}?['Title']", "'sms_in'", "''", MSG20, "''", {"Reply_save": ["Succeeded", "Failed"]})},
     "else": {"actions": {"Unknown_text": text_mitch(f"concat('Text from ',{FROM20},' (not in the pipeline): ',{MSG20})", {})}}}
 f20.update({
     "If_from_Mitch": {"type": "If", "runAfter": {"Draft_id": ["Succeeded"]}, "expression": {"equals": [f"@{FROM20}", MITCH_MOBILE]},

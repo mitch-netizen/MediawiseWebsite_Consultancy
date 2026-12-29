@@ -132,6 +132,15 @@ Last updated 7 Dec 2026.
 - No client is texted by any of this. Client texts still go through Approvals and F13.
 - Import file: `SOL_ONLY=F3_,F7_,F13_,F14_,F16_,F20_,F21_,F22_ python3 build.py --xero`. Setup steps (Mitch's): import, check each flow is On and F20's Run only users connection, F15 designer step, merge the branch, set the two Cloudflare vars, Mobile Message signing secret and inbound webhook URL https://mediawisesolutions.au/api/sms-inbound, then the TEST enquiry check.
 
+### HubSpot logging and client journey fixes (29 Dec, branch hubspot-log-and-journey, NOT yet imported)
+
+- Split: Power Automate does the work from the enquiry onward; HubSpot (account 444059314, Starter) holds each prospect's history. Only Power Automate writes to HubSpot. Plan doc: https://claude.ai/artifact/VSjDHu5PHYMH4PsSuNot2c
+- `ops/flows/hubspot_flows.py`: **F24 "Log to HubSpot"** (child flow, callers use `log_hubspot()` in build.py), **F25 "Approvals to HubSpot"** (new Approvals row -> note on the contact; auto approves the post-accept deposit email, subject "Thanks, next step: your deposit"), **F26 "Pipeline to HubSpot"** (new or changed Pipeline row -> contact, contact property `pipeline_stage`, lifecycle, company `outreach_status`, note on a stage change). F25 never writes to an Approvals row otherwise, so F11 and F13 can't be retriggered into a second send.
+- Logging calls: F11 (sent email, rejected), F13 (sent text, not sent), F3 (questionnaire email and reminder), F18 (answers), F21 (reply by text).
+- Connector "HubSpot Mediawise" swagger is now in the repo: `ops/hubspot/hubspot.swagger.json` (adds UpdateContact, UpdateCompany, CreateNote, CreateEmail, CreateCommunication). `HS` in build.py; same connection reference name as F23.
+- Journey: F14 alerts at once, drafts the first text only if not booked after 2 hours (no run limit, each run waits). F13 skips a first text (agent Outreach) if the lead has booked. F3 matches by email or mobile. F16 sets Onboarding, matches `client_reference_id` (= Accept token) first. F6W sets Build (designer edit live). Site: calendar iframe under the enquiry form, questionnaire by email only (about 5 minutes), Pricing and automation pages say Book a 20 minute chat (no public deposit buttons), agreement page shows the proposal without a code, one code at accept, Pay your deposit button with the token as client_reference_id.
+- Import file: `SOL_ONLY=F3_,F4_,F11_,F13_,F14_,F16_,F18_,F21_,F24_,F25_,F26_ python3 build.py --xero`. Setup steps: /mnt/project-files/power-automate/hubspot-logging/SETUP.md (HubSpot property pipeline_stage, connector update, import, F24 Run only users, F6W designer edit).
+
 ### Offers (AUD, ex GST)
 
 | Offer | Setup | Deposit | Stripe link |

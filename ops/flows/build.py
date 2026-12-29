@@ -51,10 +51,11 @@ SP, TM, OL = "shared_sharepointonline", "shared_teams", "shared_office365"
 XR, TW, CS = "shared_xero-20mediawise-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c", "shared_twilio", "shared_clicksendsms"
 # Mobile Message custom connector (ops/sms/mobilemessage.swagger.json). The id is only known once the connector exists:
 # read it from the connection details page URL, then pass it as MM_ID=... when building, or paste it here.
+HS = os.environ.get("HS_ID", "shared_hubspot-20mediawise-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c")   # custom connector "HubSpot Mediawise" (ops/hubspot/hubspot.swagger.json), same as F23
 ST = "shared_stripe-20payments-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c"   # custom connector "Stripe Payments" (read only, ops/stripe/stripe.swagger.json)
 MM = os.environ.get("MM_ID", "shared_mobile-20message-20sms-5f853cc39e3f7bc368-5f2ca0ac79a8f62c9c")
 MM_SENDER = "61420166136"   # Mobile Message sender number (required by their API)
-NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Mediawise", TW: "Twilio", CS: "ClickSend SMS", MM: "Mobile Message SMS", ST: "Stripe Payments"}
+NAMES = {SP: "SharePoint", TM: "Microsoft Teams", OL: "Office 365 Outlook", XR: "Xero Mediawise", TW: "Twilio", CS: "ClickSend SMS", MM: "Mobile Message SMS", ST: "Stripe Payments", HS: "HubSpot Mediawise"}
 SMS_API = {"twilio": TW, "clicksend": CS}.get(SMS_PROVIDER)
 assert SMS_PROVIDER in (None, "twilio", "clicksend"), "SMS_PROVIDER must be None, 'twilio' or 'clicksend'"
 if SMS_PROVIDER == "twilio":
@@ -114,6 +115,17 @@ def text_mitch(message, after, ref="'alert'", urgent=False):
     """Run the F20 child flow. message and ref are expressions without the leading @. Only works inside the solution."""
     return {"type": "Workflow", "runAfter": after, "inputs": {"host": {"workflowReferenceName": F20_ID},
             "body": {"text": "@{" + message + "}", "text_1": "@{" + ref + "}", "boolean": urgent}}}
+
+# ---- Log to HubSpot (29 Dec): every write to HubSpot goes through the child flow F24 (hubspot_flows.py). ----
+# HubSpot holds each prospect's full history; Power Automate still does the work. F24 answers straight away, so callers never wait.
+F24_NAME = "F24 Mediawise Log to HubSpot"
+F24_ID = str(uuid.uuid5(uuid.NAMESPACE_DNS, 'mediawise.flow.' + F24_NAME)).lower()
+def log_hubspot(email_x, mobile_x, name_x, business_x, kind_x, subject_x, body_x, stage_x, after):
+    """Run F24. Every argument is an expression without the leading @. kind: note, email, sms_out, sms_in or stage. Only works inside the solution."""
+    keys = ["text", "text_1", "text_2", "text_3", "text_4", "text_5", "text_6", "text_7"]
+    vals = [email_x, mobile_x, name_x, business_x, kind_x, subject_x, body_x, stage_x]
+    return {"type": "Workflow", "runAfter": after, "inputs": {"host": {"workflowReferenceName": F24_ID},
+            "body": {k: "@{coalesce(" + v + ",'')}" for k, v in zip(keys, vals)}}}
 
 def sms_actions(prefix, mobile_expr, text, after):
     """Optional SMS step. Returns {} (nothing added, no SMS connection needed) while SMS_PROVIDER is None.
@@ -374,13 +386,19 @@ def PREP_EMAIL_HTML(opening):
     first = f"first(split(coalesce({L3}?[coalesce({M}?['Contact name'],'__none__')],'there'),' '))"
     link = f"concat('{PREP_URL}?id=',string({L3}?['ID']),'&e=',encodeUriComponent(coalesce({L3}?[coalesce({M}?['Email'],'__none__')],'')))"
     return (f"<p>Hi @{{{first}}},</p><p>{opening}</p>"
-            "<p>Before we talk, there's a short questionnaire to fill in. It takes up to 10 minutes and needs to be done before the call, "
+            "<p>Before we talk, there's a short questionnaire to fill in. It takes about 5 minutes and needs to be done before the call, "
             "so we can spend the 20 minutes on what matters to you. If a section doesn't fit your business, just pick Not applicable.</p>"
             f"<p><a href=\"@{{{link}}}\">Fill in the questionnaire</a></p>"
             "<p>See you then.</p><p>Cheers,<br>Mitch Harris<br>Mediawise Solutions<br>0409 265 711</p>")
+# 29 Dec: a booking matches the enquiry by email OR mobile, so a different email typed at Bookings no longer makes a second row
+# (the nudges then stopped too). The mobile match compares the last 9 digits of the row's mobile with the digits in the event body.
+_email_in_event = f"and(not(empty(item()?[coalesce({M}?['Email'],'__none__')])),contains(toLower(concat({T}?['requiredAttendees'],';',{T}?['optionalAttendees'],';',{T}?['body'])),toLower(item()?[coalesce({M}?['Email'],'__none__')])))"
+_row_mob = f"replace(replace(replace(replace(replace(string(coalesce(item()?[coalesce({M}?['Mobile'],'__none__')],'')),' ',''),'-',''),'(',''),')',''),'+','')"
+_ev_digits = f"replace(replace(replace(replace(string(coalesce({T}?['body'],'')),' ',''),'-',''),'(',''),')','')"
+_mobile_in_event = f"and(greaterOrEquals(length({_row_mob}),9),contains({_ev_digits},substring({_row_mob},sub(length({_row_mob}),9),9)))"
 f3_actions = column_map_actions({})
 f3_actions["Find_matching_lead"] = {"type": "Query", "runAfter": {"Get_pipeline_items": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
-    "where": f"@and(not(empty(item()?[coalesce({M}?['Email'],'__none__')])),contains(toLower(concat({T}?['requiredAttendees'],';',{T}?['optionalAttendees'],';',{T}?['body'])),toLower(item()?[coalesce({M}?['Email'],'__none__')])),contains(createArray('New lead','Contacted','Nurture'),item()?[coalesce({M}?['Stage'],'__none__')]))"}}
+    "where": f"@and(or({_email_in_event},{_mobile_in_event}),contains(createArray('New lead','Contacted','Nurture'),item()?[coalesce({M}?['Stage'],'__none__')]))"}}
 lead_first = f"first(split(coalesce({L3}?[coalesce({M}?['Contact name'],'__none__')],'there'),' '))"
 f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead": ["Succeeded"]},
     "expression": {"greater": ["@length(body('Find_matching_lead'))", 0]},
@@ -390,8 +408,11 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
         # answers before the call. Skipped if they already did it on the website straight after booking.
         "If_questionnaire_not_done": {"type": "If", "runAfter": {"Booked_save": ["Succeeded", "Failed"]},
             "expression": {"not": {"contains": [f"@coalesce({L3}?[coalesce({M}?['Notes'],'__none__')],'')", "Pre-call questionnaire"]}},
-            "actions": {"Send_questionnaire_email": email(f"@{{{L3}?[coalesce({M}?['Email'],'__none__')]}}", "Before our chat: a few quick questions",
-                PREP_EMAIL_HTML("Looking forward to our chat on @{" + CALL_DAY + "} at @{" + CALL_TIME + "}."), {})},
+            "actions": {"Questionnaire_html": {"type": "Compose", "runAfter": {}, "inputs": PREP_EMAIL_HTML("Looking forward to our chat on @{" + CALL_DAY + "} at @{" + CALL_TIME + "}.")},
+                "Send_questionnaire_email": email(f"@{{{L3}?[coalesce({M}?['Email'],'__none__')]}}", "Before our chat: a few quick questions",
+                "@{outputs('Questionnaire_html')}", {"Questionnaire_html": ["Succeeded"]}),
+                "Log_questionnaire_email": log_hubspot(f"{L3}?[coalesce({M}?['Email'],'__none__')]", "''", f"{L3}?[coalesce({M}?['Contact name'],'__none__')]", f"{L3}?['Title']",
+                    "'email'", "'Before our chat: a few quick questions'", "outputs('Questionnaire_html')", "''", {"Send_questionnaire_email": ["Succeeded"]})},
             "else": {"actions": {}}},
         # Reminder 3 hours before, only when the call was booked more than 6 hours ahead and the answers still aren't in.
         "If_booked_well_ahead": {"type": "If", "runAfter": {"If_questionnaire_not_done": ["Succeeded", "Failed", "Skipped"]},
@@ -401,8 +422,11 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
                 "Recheck_lead": sp_get(f"_api/web/lists/getbytitle('{LIST}')/items(@{{{L3}?['ID']}})", {"Wait_until_3_hours_before": ["Succeeded"]}),
                 "If_still_not_done": {"type": "If", "runAfter": {"Recheck_lead": ["Succeeded"]},
                     "expression": {"not": {"contains": [f"@coalesce(body('Recheck_lead')?[coalesce({M}?['Notes'],'__none__')],'')", "Pre-call questionnaire"]}},
-                    "actions": {"Send_questionnaire_reminder": email(f"@{{{L3}?[coalesce({M}?['Email'],'__none__')]}}", "Quick reminder before our chat today",
-                        PREP_EMAIL_HTML("Just a quick reminder before our chat at @{" + CALL_TIME + "} today."), {})},
+                    "actions": {"Reminder_html": {"type": "Compose", "runAfter": {}, "inputs": PREP_EMAIL_HTML("Just a quick reminder before our chat at @{" + CALL_TIME + "} today.")},
+                        "Send_questionnaire_reminder": email(f"@{{{L3}?[coalesce({M}?['Email'],'__none__')]}}", "Quick reminder before our chat today",
+                        "@{outputs('Reminder_html')}", {"Reminder_html": ["Succeeded"]}),
+                        "Log_questionnaire_reminder": log_hubspot(f"{L3}?[coalesce({M}?['Email'],'__none__')]", "''", f"{L3}?[coalesce({M}?['Contact name'],'__none__')]", f"{L3}?['Title']",
+                            "'email'", "'Quick reminder before our chat today'", "outputs('Reminder_html')", "''", {"Send_questionnaire_reminder": ["Succeeded"]})},
                     "else": {"actions": {}}},
             }, "else": {"actions": {}}},
         "Wait_until_30_minutes_before": {"type": "Wait", "runAfter": {"If_booked_well_ahead": ["Succeeded", "Failed", "Skipped"]}, "inputs": {"until": {"timestamp": f"@{{addMinutes(concat({T}?['start'],'Z'),-30)}}"}}},
@@ -541,7 +565,7 @@ f6["For_each_upload"] = {"type": "Foreach", "foreach": "@outputs('Uploads')", "r
 notes6 = (f"concat(coalesce({MATCH}?[coalesce({M}?['Notes'],'__none__')],''),if(empty({MATCH}),'',concat({NL},{NL})),"
           f"'Onboarding received ',formatDateTime(convertFromUtc(utcNow(),'{TZ}'),'d MMM'),'. Alerts to: ',coalesce({ALERTS},''),'. Hours: ',coalesce({HOURS},''),"
           f"'. Reply expected: ',coalesce({REPLY},''),'. Systems: ',{STR(SYSNAMES)},'. Kickoff wanted: ',{KO_TEXT},'. Folder: ',{FOLDER_URL})")
-pairs6 = [("Stage", "'Onboarding'"), ("Kickoff date", f"if(empty({KO_DATE}),null,{KO_DATE})"), ("Baseline", f"coalesce({NUMS},'')"),
+pairs6 = [("Stage", "'Build'"), ("Kickoff date", f"if(empty({KO_DATE}),null,{KO_DATE})"), ("Baseline", f"coalesce({NUMS},'')"),
           ("Next action date", local_date("if(outputs('Access_gaps'),3,1)")), ("Client folder", FOLDER_URL), ("Notes", notes6)]
 new_pairs6 = [("Title", B6), ("Contact name", f"concat({CN}?['first'],' ',{CN}?['last'])"), ("Email", EM), ("Mobile", f"{PH}?['full']")] + pairs6
 upd_acts, upd_last, upd_body = safe_fields("Onboard", pairs6, {})
@@ -602,7 +626,7 @@ _obj = _setp("json('{}')", [
 f6w = copy.deepcopy(f6)
 f6w["Raw_request"]["inputs"] = "@string(triggerBody())"
 f6w["Parse_Jotform_submission"]["inputs"] = "@" + _obj
-package("F6W_Mediawise_Onboarding_website.zip", "F6W Mediawise Onboarding website", "Website onboarding form: client folder, pipeline to Onboarding, access check",
+package("F6W_Mediawise_Onboarding_website.zip", "F6W Mediawise Onboarding website", "Website onboarding form: client folder, pipeline to Build, access check",
         {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST"}}}, f6w, [SP, TM, OL])
 
 # ---------------- F9 Results report ----------------
@@ -752,12 +776,15 @@ send_actions = {
             "Mark_sent": team_item(f"{A}?['ID']", "{\"Status\":\"Sent\"}", {"Send_to_client": ["Succeeded"]}),
             "Log_feedback": feedback_row("if(equals(" + A_STATUS + ",'Approved'),'Approved unchanged','Edited')", {"Send_to_client": ["Succeeded"]}),
             "Send_failed_alert": teams(f"<p><b>Approved message to @{{{A}?['Client']}} did not send.</b> Check the Approvals list.</p>", {"Send_to_client": ["Failed", "TimedOut"]}),
+            "Log_sent_email": log_hubspot(f"{A}?['ToAddress']", "''", "''", f"{A}?['Client']", "'email'", f"{A}?['Subject']", A_FINAL, "''", {"Mark_sent": ["Succeeded"]}),
         },
         "else": {"actions": {}}}}   # SMS rows are sent by F13 (needs the Mobile Message connector, so it lives in the solution)
 f11["Decision"]["actions"] = send_actions
 f11["Decision"]["else"]["actions"] = {"If_rejected": {"type": "If", "runAfter": {}, "expression": {"equals": [f"@{A_STATUS}", "Rejected"]}, "actions": {
     "Log_rejection": feedback_row("'Rejected'", {}),
-    "Mark_declined": team_item(f"{A}?['ID']", "{\"Status\":\"Declined\"}", {"Log_rejection": ["Succeeded"]})}, "else": {"actions": {}}}}
+    "Mark_declined": team_item(f"{A}?['ID']", "{\"Status\":\"Declined\"}", {"Log_rejection": ["Succeeded"]}),
+    "Log_rejected": log_hubspot(f"if(equals({A_CHANNEL},'SMS'),'',{A}?['ToAddress'])", f"if(equals({A_CHANNEL},'SMS'),{A}?['ToAddress'],'')", "''", f"{A}?['Client']", "'note'",
+        f"concat('Draft ',string({A}?['ID']),' rejected, not sent: ',coalesce({A}?['Subject'],''))", f"concat('Reason: ',coalesce({A}?['RejectReason'],'none given'))", "''", {"Mark_declined": ["Succeeded"]})}, "else": {"actions": {}}}}
 package("F11_Mediawise_Send_approved.zip", "F11 Mediawise Send approved drafts", "Sends agent drafts Mitch has approved, and logs every decision as feedback for the agents",
         {"When_an_approval_is_created_or_modified": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']",
             "runtimeConfiguration": {"concurrency": {"runs": 1}},
@@ -827,6 +854,7 @@ f18["If_lead_found"] = {"type": "If", "runAfter": {"Find_lead": ["Succeeded"]},
     "actions": {
         **f18_save,
         "Tell_Mitch": teams(f"<p><b>Pre-call questionnaire in: @{{{LEAD18}?['Title']}}</b></p><p>The answers are in the pipeline row's Notes, ready for your 20 minute chat.</p>", {"Prep_save": ["Succeeded"]}),
+        "Log_answers": log_hubspot(f"{T18}?['lead']?['email']", "''", f"{LEAD18}?[coalesce({M}?['Contact name'],'__none__')]", f"{LEAD18}?['Title']", "'note'", "'Pre-call questionnaire answers'", PREP_TEXT, "''", {"Prep_save": ["Succeeded"]}),
         "Return_ok": resp(200, {"ok": True}, {"Prep_save": ["Succeeded"]}),
         "Return_save_failed": resp(502, {"ok": False, "error": "save_failed"}, {"Prep_save": ["Failed", "TimedOut"]}),
     },
@@ -838,6 +866,7 @@ package("F18_Mediawise_Precall_questionnaire.zip", "F18 Mediawise Pre-call quest
 if ARGS.xero:
     exec(compile(open(os.path.join(HERE, "xero_flows.py")).read(), "xero_flows.py", "exec"), globals())
     exec(compile(open(os.path.join(HERE, "sms_alerts.py")).read(), "sms_alerts.py", "exec"), globals())
+    exec(compile(open(os.path.join(HERE, "hubspot_flows.py")).read(), "hubspot_flows.py", "exec"), globals())
     exec(compile(open(os.path.join(HERE, "solution.py")).read(), "solution.py", "exec"), globals())
 else:
     print("note: F4, F7, F8 not built (they need the Xero connector). Use --xero once it is connected.")

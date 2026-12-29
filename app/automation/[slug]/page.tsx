@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { offers, offerPayments, aud, SITE_URL, EMAIL, PHONE, PHONE_HREF } from "../../lib/content";
+import { offers, aud, SITE_URL, EMAIL, PHONE, PHONE_HREF } from "../../lib/content";
 import { pageMeta } from "../../lib/seo";
 import JsonLd from "../../components/JsonLd";
 import CtaBand from "../../components/CtaBand";
@@ -63,8 +63,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
           <p className="lead" style={{ marginTop: 24 }}>{o.problem}</p>
           <p className="serif">{o.fixes}</p>
           <div className="btn-row">
-            <a className="btn btn-primary" href={offerPayments[o.slug].url} rel="noopener noreferrer">Pay {aud(offerPayments[o.slug].deposit)} + GST deposit to book</a>
-            <a className="btn btn-ghost" href="#details">Book a 20 minute chat</a>
+            <a className="btn btn-primary" href="#details">Book a 20 minute chat</a>
           </div>
         </div>
       </section>
@@ -85,7 +84,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
               <span className="eyebrow">Fixed price</span>
               <div className="price-tag" style={{ marginTop: 0 }}>{aud(o.price)} <span className="small muted">+ GST</span></div>
               <p style={{ marginTop: 16 }}>Live in {o.weeks} weeks (day {o.goLiveDay} from kickoff). Optional care plan {aud(o.carePlan)} + GST a month after that.</p>
-              <p className="muted small" style={{ marginBottom: 0 }}>50% deposit to book your start date, 50% on go live.</p>
+              <p className="muted small" style={{ marginBottom: 0 }}>50% deposit to book your start date once you accept the proposal, 50% on go live.</p>
             </div>
             <h3>What we measure</h3>
             <p className="muted">{o.measure}. We record it before I start and check it again 30 days after go live.</p>

@@ -395,7 +395,10 @@ def PREP_EMAIL_HTML(opening):
 _email_in_event = f"and(not(empty(item()?[coalesce({M}?['Email'],'__none__')])),contains(toLower(concat({T}?['requiredAttendees'],';',{T}?['optionalAttendees'],';',{T}?['body'])),toLower(item()?[coalesce({M}?['Email'],'__none__')])))"
 _row_mob = f"replace(replace(replace(replace(replace(string(coalesce(item()?[coalesce({M}?['Mobile'],'__none__')],'')),' ',''),'-',''),'(',''),')',''),'+','')"
 _ev_digits = f"replace(replace(replace(replace(string(coalesce({T}?['body'],'')),' ',''),'-',''),'(',''),')','')"
-_mobile_in_event = f"and(greaterOrEquals(length({_row_mob}),9),contains({_ev_digits},substring({_row_mob},sub(length({_row_mob}),9),9)))"
+# The row's mobile is padded with 9 x's before taking the last 9 characters, because Power Automate evaluates every part of
+# and() and a substring with a negative start would fail the whole query on a row with a short or empty mobile.
+_row_mob_pad = f"concat('xxxxxxxxx',{_row_mob})"
+_mobile_in_event = f"and(greaterOrEquals(length({_row_mob}),9),contains({_ev_digits},substring({_row_mob_pad},sub(length({_row_mob_pad}),9),9)))"
 f3_actions = column_map_actions({})
 f3_actions["Find_matching_lead"] = {"type": "Query", "runAfter": {"Get_pipeline_items": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
     "where": f"@and(or({_email_in_event},{_mobile_in_event}),contains(createArray('New lead','Contacted','Nurture'),item()?[coalesce({M}?['Stage'],'__none__')]))"}}

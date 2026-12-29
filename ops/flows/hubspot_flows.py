@@ -78,8 +78,8 @@ EMAIL_PROPS = _props([("hs_timestamp", NOW), ("hs_email_direction", "'EMAIL'"), 
 EMAIL_PROPS = f"setProperty({EMAIL_PROPS},if(startsWith(trim({BODY24}),'<'),'hs_email_html','hs_email_text'),{BODY24})"
 SMS_BODY = f"concat(if(equals({KIND24},'sms_in'),'Text from them: ','Text sent: '),{BODY24})"
 
-name_first = f"if(contains({NAME24},' '),substring({NAME24},0,indexOf({NAME24},' ')),{NAME24})"
-name_last = f"if(contains({NAME24},' '),trim(substring({NAME24},add(indexOf({NAME24},' '),1))),'')"
+name_first = f"first(split(trim({NAME24}),' '))"
+name_last = f"trim(join(skip(split(trim({NAME24}),' '),1),' '))"
 contact_props = _props([("email", EM24), ("firstname", name_first), ("lastname", name_last), ("company", BIZ24)])
 contact_props = f"if({MOB_OK},setProperty({contact_props},'mobilephone',concat('+',outputs('Mobile_61'))),{contact_props})"
 contact_assoc = (f"if(empty({COID}),json('[]'),json(concat('[{{\"to\":{{\"id\":\"',{COID},'\"}},\"types\":[{{\"associationCategory\":\"HUBSPOT_DEFINED\",\"associationTypeId\":1}}]}}]')))")

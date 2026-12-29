@@ -286,7 +286,10 @@ _f13_send = {
         "Send_failed_text": text_mitch(f"concat('Approved SMS to ',coalesce({A}?['Client'],''),' did not send. Check F13 in Power Automate.')", {"Send_SMS": ["Failed", "TimedOut"]}, urgent=True),
 }
 _f13_send["Check_result"]["actions"]["Log_sent_text"] = log_hubspot("''", f"{A}?['ToAddress']", "''", f"{A}?['Client']", "'sms_out'", "''", SMS_TEXT, "''", {"Mark_sent": ["Succeeded"]})
-# 29 Dec: a first text (agent Outreach) only goes if the lead still hasn't booked. Checked again here, because Mitch may approve it later.
+# 29 Dec: F14's first text only goes if the lead still hasn't booked. Checked again here, because Mitch may approve it later.
+# 30 Dec: F14 files that text under agent Other (not Outreach), because the Mac outreach agent skips any lead that already has an
+# Outreach row in Approvals, so a lead with a mobile never got the outreach email. F13 now finds the first text by its Reasoning.
+FIRST_TEXT_REASON = "New enquiry with a mobile number."   # F14 writes it, F13 matches on it
 _STAGE13 = "string(coalesce(body('Get_lead_row')?[coalesce(outputs('Column_map')?['Stage'],'__none__')],''))"
 _cm13 = column_map_actions({})
 _cm13.pop("Get_pipeline_items")
@@ -297,7 +300,7 @@ f13 = {"Decision": {"type": "If", "runAfter": {}, "expression": {"and": [
         **_cm13,
         "Get_lead_row": sp_get(f"_api/web/lists/getbytitle('{LIST}')/items(@{{int(coalesce({A}?['PipelineID'],0))}})", {"Column_map": ["Succeeded"]}),
         "If_ok_to_send": {"type": "If", "runAfter": {"Get_lead_row": ["Succeeded", "Failed"]},
-            "expression": {"or": [{"not": {"equals": [f"@{A_AGENT}", "Outreach"]}}, {"equals": [f"@contains(createArray('','New lead','Contacted','Nurture'),{_STAGE13})", True]}]},
+            "expression": {"or": [{"not": {"startsWith": [f"@coalesce({A}?['Reasoning'],'')", FIRST_TEXT_REASON]}}, {"equals": [f"@contains(createArray('','New lead','Contacted','Nurture'),{_STAGE13})", True]}]},
             "actions": _f13_send,
             "else": {"actions": {
                 "Mark_not_sent": team_item(f"{A}?['ID']", "{\"Status\":\"Declined\",\"RejectReason\":\"Not sent: they booked first\"}", {}),
@@ -332,8 +335,8 @@ f14 = column_map_actions({})
 f14.pop("Get_pipeline_items")
 inner14 = sms_draft("Lead_sms", col(T14, "Mobile"),
     f"@{{concat('Hi ',first(split(coalesce({col(T14, 'Contact name')},'there'),' ')),', thanks for getting in touch. It is Mitch from Mediawise Solutions. Grab a 20 minute chat here: {BOOK} {SMS_STOP}')}}",
-    col(T14, "Title"), "Outreach", f"int(coalesce({T14}?['ID'],0))",
-    "New enquiry with a mobile number. Standard first text with the booking link.", [])
+    col(T14, "Title"), "Other", f"int(coalesce({T14}?['ID'],0))",
+    FIRST_TEXT_REASON + " Standard first text with the booking link.", [])
 # Offer interest is a Choice column: the trigger hands it over as an object, so read its Value (same as Stage above).
 _t14 = f"concat('New enquiry: ',coalesce({col(T14, 'Title')},''),', ',coalesce({col(T14, 'Contact name')},''),' ',coalesce({col(T14, 'Mobile')},''),'. Fix first: ',coalesce({col(T14, 'Offer interest')}?['Value'],{col(T14, 'Biggest time drain')},'not given'),'.')"
 _draft_id14 = "string(coalesce(body('Lead_sms_draft')?['Id'],body('Lead_sms_draft')?['d']?['Id'],''))"

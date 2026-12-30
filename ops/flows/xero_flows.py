@@ -184,7 +184,7 @@ def followup(n, days_min, subj, body):
 f4.update(followup(1, 2, "Your Mediawise proposal", f"Hi FIRST,\n\nJust checking you got the proposal: LINK\n\nHappy to talk through any of it, or reply with questions and I will get back to you the same day.\n\n{SIG_TXT}"))
 f4.update(followup(2, 5, "Still keen to help", f"Hi FIRST,\n\nLast nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, you can accept it here: LINK\n\nI can start as soon as the deposit lands.\n\n{SIG_TXT}"))
 package("xero/F4_Mediawise_Proposal_sent.zip", "F4 Mediawise Proposal sent", "NEEDS XERO: creates the Xero quote when Stage is Proposal sent, then day 2 and day 5 follow ups",
-        {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, OL, XR])
+        {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, XR])   # 30 Dec: no Outlook step, so no Outlook reference (it blocked turning F4 on)
 
 # ---------------- F7 Payment received ----------------
 # Reads PAID sales invoices from Xero and matches the pipeline row by contact name = Title.

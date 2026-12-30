@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta } from "../lib/seo";
 import Link from "next/link";
-import { offers, bundles, offerPayments, aud, paymentSchedule } from "../lib/content";
+import { offers, bundles, aud, paymentSchedule, BOOK_PATH } from "../lib/content";
 import CtaBand from "../components/CtaBand";
 
 export const metadata: Metadata = pageMeta("/pricing", "Automation Pricing", "Fixed setup prices for the five automation builds, bundles, care plans and payment terms. AUD plus GST. Marketing and sales work is quoted to suit.");
@@ -32,7 +32,7 @@ export default function Pricing() {
                     <td>{aud(o.price)}</td>
                     <td>{aud(o.carePlan)} a month</td>
                     <td>{o.weeks} weeks</td>
-                    <td><a className="btn btn-primary" href={offerPayments[o.slug].url} rel="noopener noreferrer" aria-label={`Pay ${aud(offerPayments[o.slug].deposit)} + GST deposit for ${o.name}`} style={{ fontSize: 14, padding: "8px 16px", minHeight: 40, whiteSpace: "nowrap" }}>Pay {aud(offerPayments[o.slug].deposit)} + GST deposit</a></td>
+                    <td><a className="btn btn-primary" href={BOOK_PATH} aria-label={`Book a 20 minute chat about ${o.name}`} style={{ fontSize: 14, padding: "8px 16px", minHeight: 40, whiteSpace: "nowrap" }}>Book a 20 minute chat</a></td>
                   </tr>
                 ))}
               </tbody>
@@ -47,8 +47,8 @@ export default function Pricing() {
                 <h3>{b.name}</h3>
                 <div className="price-tag" style={{ marginTop: 0 }}>{aud(b.price)} <span className="small muted">+ GST</span></div>
                 <p className="muted" style={{ marginTop: 12 }}>Save {aud(b.saving)} on setup. Care plan {aud(b.carePlan)} + GST a month.</p>
-                <a className="btn btn-primary" href={b.payUrl} rel="noopener noreferrer" aria-label={`Pay ${aud(b.deposit)} + GST deposit for the ${b.name} bundle`} style={{ marginTop: 20 }}>Pay {aud(b.deposit)} + GST deposit</a>
-                <p className="muted small" style={{ marginTop: 8 }}>{paymentSchedule(b.depositPercent)}. Plus GST. The deposit books your start date.</p>
+                <a className="btn btn-primary" href={BOOK_PATH} aria-label={`Book a 20 minute chat about the ${b.name} bundle`} style={{ marginTop: 20 }}>Book a 20 minute chat</a>
+                <p className="muted small" style={{ marginTop: 8 }}>{paymentSchedule(b.depositPercent)}. Plus GST. You pay the {aud(b.deposit)} deposit once you accept your proposal, and it books your start date.</p>
               </div>
             ))}
           </div>
@@ -86,7 +86,7 @@ export default function Pricing() {
         <div className="container">
           <h2>How it works</h2>
           <div className="steps">
-            <div className="step"><h3>Kickoff</h3><p>Days 1 to 3. We map the current process and record the baseline. You sign off a one page build plan.</p></div>
+            <div className="step"><h3>Kickoff</h3><p>Days 1 to 3. We map the current process, record the baseline and agree the build plan on the kickoff call.</p></div>
             <div className="step"><h3>Build</h3><p>Automations, templates and connections built and tested on your systems.</p></div>
             <div className="step"><h3>Test</h3><p>You test with real examples. One round of fixes, then a recorded handover.</p></div>
             <div className="step"><h3>Go live</h3><p>Day 10 or 15. Monitored daily for the first week, with 14 days of support.</p></div>

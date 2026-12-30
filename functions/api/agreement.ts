@@ -2,8 +2,8 @@
 // It makes and checks the 6 digit text codes itself (HMAC, nothing stored), and only talks to the Power Automate
 // "F15 Agreement gateway" flow. The gateway URL and the code secret are Cloudflare Pages variables, never in the repo:
 //   AGREEMENT_FLOW_URL, AGREEMENT_CODE_SECRET, TURNSTILE_SECRET
-// Steps: open (masked mobile only) -> send (text code, Turnstile) -> verify (code opens the proposal)
-//        -> send again for "accept" (a different code) -> accept (tick, typed name, code).
+// Steps (29 Dec): open (the private link shows the proposal straight away, like a Xero quote link)
+//        -> send (text the accept code, Turnstile) -> accept (tick, typed name, code). One code, at accept only.
 
 type Env = { AGREEMENT_FLOW_URL?: string; AGREEMENT_CODE_SECRET?: string; TURNSTILE_SECRET?: string };
 type Ctx = { request: Request; env: Env };
@@ -93,15 +93,19 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
   const token = typeof d.token === "string" ? d.token : "";
   if (!/^[a-f0-9]{64}$/.test(token)) return json({ ok: false, error: "not_found" }, 404);
   const secret = env.AGREEMENT_CODE_SECRET;
-  const purpose: Purpose = d.purpose === "accept" ? "accept" : "view";
+  const purpose: Purpose = "accept"; // the only code now is the accept code
 
   try {
-    // 1. Open: only enough to show "we will text 04** *** 123". No proposal details yet.
+    // 1. Open: the token is a 64 character secret only the client has, so the link shows the proposal itself.
     if (d.op === "open") {
       const g = await gateway(env, { action: "get", token });
       if (g.status !== 200) return json({ ok: false, error: "not_found" }, 404);
       const x = g.data;
-      return json({ ok: true, business: x.business, masked: x.masked, hasMobile: x.hasMobile, locked: x.locked, signed: x.agreementStatus === "Signed" || x.stage === "Won" });
+      return json({
+        ok: true, business: x.business, contact: x.contact, offer: x.offer, price: x.price, carePlan: x.carePlan, deposit: x.deposit,
+        terms: x.terms, more: x.more, masked: x.masked, hasMobile: x.hasMobile, locked: x.locked, stage: x.stage,
+        signed: x.agreementStatus === "Signed" || ["Won", "Onboarding", "Build", "Live", "Care plan"].includes(String(x.stage || "")),
+      });
     }
 
     // 2. Send a text code (Turnstile checked so nobody can run up SMS costs).
@@ -114,19 +118,7 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
       return json({ ok: false, error: g.status === 429 ? "blocked" : "sms_failed" }, g.status === 429 ? 429 : 502);
     }
 
-    // 3. Verify the viewing code, and only then hand over the proposal.
-    if (d.op === "verify") {
-      if (!(await codeOk(secret, token, "view", d.code || ""))) {
-        const f = await gateway(env, { action: "fail", token });
-        return json({ ok: false, error: "wrong_code", locked: !!f.data.locked }, 401);
-      }
-      const g = await gateway(env, { action: "get", token });
-      if (g.status !== 200 || g.data.locked) return json({ ok: false, error: "locked" }, 423);
-      const x = g.data;
-      return json({ ok: true, business: x.business, contact: x.contact, offer: x.offer, price: x.price, carePlan: x.carePlan, deposit: x.deposit, terms: x.terms, more: x.more, signed: x.agreementStatus === "Signed" || x.stage === "Won" });
-    }
-
-    // 4. Accept: needs the tick, a typed name and a fresh "accept" code (a different code from the viewing one).
+    // 3. Accept: needs the tick, a typed name and the texted accept code.
     if (d.op === "accept") {
       const name = (d.name || "").trim();
       if (!d.agreed || name.length < 3 || name.length > 120) return json({ ok: false, error: "invalid" }, 422);

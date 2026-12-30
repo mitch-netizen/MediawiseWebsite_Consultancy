@@ -45,7 +45,6 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "failed">("idle");
   const [honey, setHoney] = useState("");
   const [token, setToken] = useState("");
-  const [after, setAfter] = useState<"" | "now" | "later">("");
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -137,24 +136,22 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
   }
 
   if (status === "done") {
+    // 29 Dec: one booking path. The calendar opens right here under the form, so people never leave the site.
+    // The questionnaire comes by email once they book (F3), so nothing else is asked on this screen.
     return (
       <div className="card enq-done" role="status">
         <h2 className="h3-style">Thanks, {String(answers.name || "").split(" ")[0]}. Now pick a time.</h2>
-        <p>Choose a time for your 20 minute chat.</p>
-        <a className="btn btn-primary" href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Pick a time for the chat<span className="sr-only"> (opens in a new tab)</span></a>
-        <div className="enq-callout" role="note">
-          <h3 className="enq-section" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>Before the call: a short questionnaire</h3>
-          <p>It takes up to 10 minutes and needs to be done before we talk, so we can spend the 20 minutes on what matters to you.</p>
-          {after === "later" ? (
-            <p style={{ fontWeight: 600, marginBottom: 0 }}>No worries. I&apos;ll email it to {String(answers.email || "you")} as soon as you book.</p>
-          ) : after === "now" ? null : (
-            <div className="btn-row" style={{ marginTop: 0 }}>
-              <button type="button" className="btn btn-primary" onClick={() => setAfter("now")}>Do it now</button>
-              <button type="button" className="btn btn-ghost" onClick={() => setAfter("later")}>Email it to me</button>
-            </div>
-          )}
-        </div>
-        {after === "now" ? <div style={{ marginTop: 24 }}><EnquiryForm variant="prepare" leadEmail={String(answers.email || "")} /></div> : null}
+        <p>Choose a time for your 20 minute chat below. Once you&apos;ve booked, I&apos;ll email you a short questionnaire (about 5 minutes) to fill in before we talk.</p>
+        <iframe
+          className="enq-calendar"
+          src={BOOKING_URL}
+          title="Pick a time for your 20 minute chat"
+          loading="lazy"
+          style={{ width: "100%", height: 1100, border: 0, borderRadius: 12, background: "#fff", marginTop: 8 }}
+        />
+        <p className="muted small" style={{ marginTop: 12 }}>
+          Calendar not showing? <a href={BOOKING_URL}>Open it here</a> instead.
+        </p>
       </div>
     );
   }

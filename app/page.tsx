@@ -99,13 +99,13 @@ export default function Home() {
             </li>
             <li>
               <span className="step-num tone-teal">2</span>
-              <h3>Find the leaks</h3>
-              <p>I map the chain from enquiry to cash and hand you a prioritised plan. Bespoke, and quoted upfront.</p>
+              <h3>Your proposal</h3>
+              <p>A fixed price proposal for an automation build, or a quote for bespoke work, after the chat.</p>
             </li>
             <li>
               <span className="step-num tone-blue">3</span>
-              <h3>Fix them</h3>
-              <p>Part time leadership, project work, or a fixed price automation build. Often a mix.</p>
+              <h3>Build and results</h3>
+              <p>I build it, you see the before and after numbers at day 30.</p>
             </li>
           </ol>
           <p style={{ marginTop: 40 }}><Link className="text-link" href="/who-its-for">Not sure it&apos;s you? See who I work with</Link></p>

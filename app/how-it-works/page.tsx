@@ -5,7 +5,7 @@ import { BOOK_PATH, faqs } from "../lib/content";
 import JsonLd from "../components/JsonLd";
 import CtaBand from "../components/CtaBand";
 
-export const metadata: Metadata = pageMeta("/how-it-works", "How It Works and FAQs", "How working with Mediawise runs: a 20 minute chat, a look at where the business leaks, then the fixes. Plus FAQs on pricing, tools and timing.");
+export const metadata: Metadata = pageMeta("/how-it-works", "How It Works and FAQs", "How working with Mediawise runs: a 20 minute chat, a fixed price proposal, the build, then the results. Plus FAQs on pricing, tools and timing.");
 
 const steps = [
   {
@@ -14,14 +14,14 @@ const steps = [
     detail: ["Online, or in person around Gladstone and Rockhampton"],
   },
   {
-    title: "Find the leaks",
-    body: "I spend time inside the business mapping the chain from enquiry to cash, talk to the people doing the work, and look at the numbers. You get a prioritised plan with the cost of each fix.",
-    detail: ["Bespoke to your business and quoted upfront"],
+    title: "Your proposal",
+    body: "If one of the automation builds fits, you get a fixed price proposal by email, and you accept it online. For anything bespoke, like a deeper look at where the business leaks or part time leadership, I quote it after the chat.",
+    detail: ["Automation builds: fixed scope, fixed price", "Bespoke work: quoted upfront, after the chat"],
   },
   {
-    title: "Fix them",
-    body: "Either I stay on part time as your marketing and revenue lead, or I build the fixes as projects. Often it's a bit of both. You choose.",
-    detail: ["Automation builds have a fixed scope and price", "Everything else is bespoke and quoted to suit"],
+    title: "The build",
+    body: "The deposit books your start date. We agree the build plan on the kickoff call, then I build and test it on your systems. Bespoke work runs as a project or as part time leadership, whichever suits.",
+    detail: ["Most automation builds go live in 2 to 3 weeks"],
   },
   {
     title: "Check the numbers",

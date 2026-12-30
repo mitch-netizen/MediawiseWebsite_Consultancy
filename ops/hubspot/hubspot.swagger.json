@@ -1,0 +1,326 @@
+{
+ "swagger": "2.0",
+ "info": {
+  "title": "HubSpot Mediawise",
+  "description": "Mediawise in HubSpot (CRM v3): search, create and update companies and contacts, and log notes, emails and texts on them. Auth: a HubSpot service key, typed as Bearer <key> when you make the connection.",
+  "version": "1.1"
+ },
+ "host": "api.hubapi.com",
+ "basePath": "/",
+ "schemes": [
+  "https"
+ ],
+ "consumes": [
+  "application/json"
+ ],
+ "produces": [
+  "application/json"
+ ],
+ "paths": {
+  "/crm/v3/objects/companies/search": {
+   "post": {
+    "operationId": "SearchCompanies",
+    "summary": "Search companies",
+    "description": "Body: filterGroups, properties, limit, after, sorts.",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/companies": {
+   "post": {
+    "operationId": "CreateCompany",
+    "summary": "Create a company",
+    "description": "Body: properties.",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/contacts/search": {
+   "post": {
+    "operationId": "SearchContacts",
+    "summary": "Search contacts",
+    "description": "Body: filterGroups, properties, limit.",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/contacts": {
+   "post": {
+    "operationId": "CreateContact",
+    "summary": "Create a contact",
+    "description": "Body: properties and associations (to company, type 1 = primary company).",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/contacts/{contactId}": {
+   "patch": {
+    "operationId": "UpdateContact",
+    "summary": "Update a contact",
+    "description": "Body: properties to change.",
+    "parameters": [
+     {
+      "name": "contactId",
+      "in": "path",
+      "required": true,
+      "type": "string",
+      "x-ms-summary": "contactId"
+     },
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/companies/{companyId}": {
+   "patch": {
+    "operationId": "UpdateCompany",
+    "summary": "Update a company",
+    "description": "Body: properties to change.",
+    "parameters": [
+     {
+      "name": "companyId",
+      "in": "path",
+      "required": true,
+      "type": "string",
+      "x-ms-summary": "companyId"
+     },
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/notes": {
+   "post": {
+    "operationId": "CreateNote",
+    "summary": "Log a note",
+    "description": "Body: properties (hs_timestamp, hs_note_body) and associations (note to contact 202, to company 190).",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/emails": {
+   "post": {
+    "operationId": "CreateEmail",
+    "summary": "Log an email",
+    "description": "Body: properties (hs_timestamp, hs_email_direction, hs_email_status, hs_email_subject, hs_email_text or hs_email_html, hs_email_headers) and associations (email to contact 198, to company 186).",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/communications": {
+   "post": {
+    "operationId": "CreateCommunication",
+    "summary": "Log a text message",
+    "description": "Body: properties (hs_communication_channel_type SMS, hs_communication_logged_from CRM, hs_communication_body, hs_timestamp) and associations (to contact 81, to company 87).",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  }
+ },
+ "securityDefinitions": {
+  "api_key": {
+   "type": "apiKey",
+   "in": "header",
+   "name": "Authorization"
+  }
+ },
+ "security": [
+  {
+   "api_key": []
+  }
+ ]
+}

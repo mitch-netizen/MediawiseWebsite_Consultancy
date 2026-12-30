@@ -137,7 +137,7 @@ f4["For_each_quote_to_make"] = {"type": "Foreach", "foreach": "@body('Quotes_to_
     "If_mobile_for_link": {"type": "If", "runAfter": {"Quote_save": ["Succeeded"]}, "expression": {"equals": [f"@empty({C(P, 'Mobile')})", False]},
         "actions": {"Draft_proposal_email": approval(C(P, 'Email'), "'Your Mediawise proposal'",
             f"Hi @{{first(split(coalesce({C(P, 'Contact name')},'there'),' '))}},\n\nThanks for your time. Your proposal is ready:\n\n{ACCEPT_URL}?t=@{{{TOKEN}}}\n\n"
-            f"To keep it private I will text a 6 digit code to your mobile when you open it. You can read the proposal and accept it there with a tick and your name. Once accepted, the deposit details come straight after.\n\n"
+            f"The link is just for you. You can read the proposal there, and accept it with a tick, your name and a 6 digit code I text to your mobile. Once it's accepted, you can pay the deposit on the same screen.\n\n"
             f"Any questions, reply here or call me on 0409 265 711.\n\n{SIG_TXT}",
             f"{P}?['Title']", "Proposal", f"int({P}?['ID'])", "Quote created in Xero. Proposal email with the private accept link (SMS code protected).", {})},
         "else": {"actions": {"No_mobile_alert": teams(f"<p><b>Quote made for @{{{P}?['Title']}} but there is no mobile number on the row.</b> The accept page sends a text code, so add the mobile to the Pipeline row, then ask me to redraft the proposal email.</p>", {})}}},
@@ -184,7 +184,7 @@ def followup(n, days_min, subj, body):
 f4.update(followup(1, 2, "Your Mediawise proposal", f"Hi FIRST,\n\nJust checking you got the proposal: LINK\n\nHappy to talk through any of it, or reply with questions and I will get back to you the same day.\n\n{SIG_TXT}"))
 f4.update(followup(2, 5, "Still keen to help", f"Hi FIRST,\n\nLast nudge from me on the proposal. If the timing is not right, no worries at all. If you want to go ahead, you can accept it here: LINK\n\nI can start as soon as the deposit lands.\n\n{SIG_TXT}"))
 package("xero/F4_Mediawise_Proposal_sent.zip", "F4 Mediawise Proposal sent", "NEEDS XERO: creates the Xero quote when Stage is Proposal sent, then day 2 and day 5 follow ups",
-        {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, OL, XR])
+        {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f4, [SP, TM, XR])   # 30 Dec: no Outlook step, so no Outlook reference (it blocked turning F4 on)
 
 # ---------------- F7 Payment received ----------------
 # Reads PAID sales invoices from Xero and matches the pipeline row by contact name = Title.
@@ -273,10 +273,7 @@ if MM_SENDER:
 send_sms = conn(MM, "SendSms", {"Idempotency-Key": f"@{{concat('approval-',string({A}?['ID']))}}", "body/messages": [sms_msg]}, {})
 send_sms["inputs"]["retryPolicy"] = {"type": "none"}
 SMS_RES = "body('Send_SMS')?['results']?[0]"
-f13 = {"Decision": {"type": "If", "runAfter": {}, "expression": {"and": [
-        {"equals": [f"@{A_CHANNEL}", "SMS"]},
-        {"or": [{"equals": [f"@{A_STATUS}", "Approved"]}, {"equals": [f"@{A_STATUS}", "Edited"]}]}]},
-    "actions": {
+_f13_send = {
         "Send_SMS": send_sms,
         "Check_result": {"type": "If", "runAfter": {"Send_SMS": ["Succeeded"]}, "expression": {"equals": [f"@empty(coalesce({SMS_RES}?['error'],''))", True]},
             "actions": {
@@ -287,6 +284,28 @@ f13 = {"Decision": {"type": "If", "runAfter": {}, "expression": {"and": [
                 "Provider_rejected_text": text_mitch(f"concat('SMS to ',coalesce({A}?['Client'],''),' was refused by Mobile Message: ',coalesce({SMS_RES}?['error'],'no reason given'))", {}, urgent=True)}}},
         "Send_failed_alert": teams(f"<p><b>Approved SMS to @{{{A}?['Client']}} did not send.</b> Check the Mobile Message connection and the Approvals list.</p>", {"Send_SMS": ["Failed", "TimedOut"]}),
         "Send_failed_text": text_mitch(f"concat('Approved SMS to ',coalesce({A}?['Client'],''),' did not send. Check F13 in Power Automate.')", {"Send_SMS": ["Failed", "TimedOut"]}, urgent=True),
+}
+_f13_send["Check_result"]["actions"]["Log_sent_text"] = log_hubspot("''", f"{A}?['ToAddress']", "''", f"{A}?['Client']", "'sms_out'", "''", SMS_TEXT, "''", {"Mark_sent": ["Succeeded"]})
+# 29 Dec: F14's first text only goes if the lead still hasn't booked. Checked again here, because Mitch may approve it later.
+# 30 Dec: F14 files that text under agent Other (not Outreach), because the Mac outreach agent skips any lead that already has an
+# Outreach row in Approvals, so a lead with a mobile never got the outreach email. F13 now finds the first text by its Reasoning.
+FIRST_TEXT_REASON = "New enquiry with a mobile number."   # F14 writes it, F13 matches on it
+_STAGE13 = "string(coalesce(body('Get_lead_row')?[coalesce(outputs('Column_map')?['Stage'],'__none__')],''))"
+_cm13 = column_map_actions({})
+_cm13.pop("Get_pipeline_items")
+f13 = {"Decision": {"type": "If", "runAfter": {}, "expression": {"and": [
+        {"equals": [f"@{A_CHANNEL}", "SMS"]},
+        {"or": [{"equals": [f"@{A_STATUS}", "Approved"]}, {"equals": [f"@{A_STATUS}", "Edited"]}]}]},
+    "actions": {
+        **_cm13,
+        "Get_lead_row": sp_get(f"_api/web/lists/getbytitle('{LIST}')/items(@{{int(coalesce({A}?['PipelineID'],0))}})", {"Column_map": ["Succeeded"]}),
+        "If_ok_to_send": {"type": "If", "runAfter": {"Get_lead_row": ["Succeeded", "Failed"]},
+            "expression": {"or": [{"not": {"startsWith": [f"@coalesce({A}?['Reasoning'],'')", FIRST_TEXT_REASON]}}, {"equals": [f"@contains(createArray('','New lead','Contacted','Nurture'),{_STAGE13})", True]}]},
+            "actions": _f13_send,
+            "else": {"actions": {
+                "Mark_not_sent": team_item(f"{A}?['ID']", "{\"Status\":\"Declined\",\"RejectReason\":\"Not sent: they booked first\"}", {}),
+                "Log_not_sent": log_hubspot("''", f"{A}?['ToAddress']", "''", f"{A}?['Client']", "'note'", f"concat('Draft ',string({A}?['ID']),' not sent: they booked first')", SMS_TEXT, "''", {"Mark_not_sent": ["Succeeded", "Failed"]}),
+                "Not_sent_text": text_mitch(f"concat('Did not send draft ',string({A}?['ID']),' to ',coalesce({A}?['Client'],''),': they are already at ',{_STAGE13},'.')", {"Mark_not_sent": ["Succeeded", "Failed"]}, urgent=True)}}},
     }, "else": {"actions": {}}}}
 # 29 Dec: a new Pending draft (any channel) texts Mitch a short preview. His YES or NO reply comes back through F21.
 # "New" means Created equals Modified, so later edits never text again. F14's first text drafts are skipped here because F14 texts its own, fuller alert.
@@ -296,11 +315,12 @@ _what13 = f"if(equals({A_CHANNEL},'Email'),coalesce({A}?['Subject'],''),{_snip13
 f13["If_new_draft"] = {"type": "If", "runAfter": {}, "expression": {"and": [
         {"equals": [f"@{A_STATUS}", "Pending"]},
         {"equals": [f"@string({A}?['Created'])", f"@string({A}?['Modified'])"]},
-        {"not": {"contains": [f"@coalesce({A}?['Reasoning'],'')", "New enquiry with a mobile number"]}}]},
+        {"not": {"contains": [f"@coalesce({A}?['Reasoning'],'')", "New enquiry with a mobile number"]}},
+        {"not": {"equals": [f"@coalesce({A}?['Subject'],'')", "Thanks, next step: your deposit"]}}]},
     "actions": {"Text_preview": text_mitch(f"concat('Draft ',string({A}?['ID']),' for ',coalesce({A}?['Client'],''),' (',{A_CHANNEL},'): ',{_what13},'. Reply YES to send or NO to bin.')", {},
                                            ref=f"concat('approve-',string({A}?['ID']))")},
     "else": {"actions": {}}}
-package("xero/F13_Mediawise_Send_approved_SMS.zip", "F13 Mediawise Send approved SMS", "NEEDS MOBILE MESSAGE: sends SMS drafts Mitch has approved in Mediawise Approvals, then marks them Sent and logs feedback",
+package("xero/F13_Mediawise_Send_approved_SMS.zip", "F13 Mediawise Send approved SMS", "NEEDS MOBILE MESSAGE: sends SMS drafts Mitch has approved in Mediawise Approvals (a first text only if the lead still has not booked), marks them Sent, logs feedback and logs the text to HubSpot",
         {"When_an_approval_is_created_or_modified": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']",
             "runtimeConfiguration": {"concurrency": {"runs": 1}},
             "inputs": {"host": {"connectionName": SP, "operationId": "GetOnUpdatedItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": JOBS_SITE, "table": APPROVALS_ID}, "authentication": "@parameters('$authentication')"}}},
@@ -315,20 +335,32 @@ f14 = column_map_actions({})
 f14.pop("Get_pipeline_items")
 inner14 = sms_draft("Lead_sms", col(T14, "Mobile"),
     f"@{{concat('Hi ',first(split(coalesce({col(T14, 'Contact name')},'there'),' ')),', thanks for getting in touch. It is Mitch from Mediawise Solutions. Grab a 20 minute chat here: {BOOK} {SMS_STOP}')}}",
-    col(T14, "Title"), "Outreach", f"int(coalesce({T14}?['ID'],0))",
-    "New enquiry with a mobile number. Standard first text with the booking link.", [])
-_t14 = f"concat('New enquiry: ',coalesce({col(T14, 'Title')},''),', ',coalesce({col(T14, 'Contact name')},''),' ',coalesce({col(T14, 'Mobile')},''),'. Fix first: ',coalesce({col(T14, 'Offer interest')},{col(T14, 'Biggest time drain')},'not given'),'.')"
+    col(T14, "Title"), "Other", f"int(coalesce({T14}?['ID'],0))",
+    FIRST_TEXT_REASON + " Standard first text with the booking link.", [])
+# Offer interest is a Choice column: the trigger hands it over as an object, so read its Value (same as Stage above).
+_t14 = f"concat('New enquiry: ',coalesce({col(T14, 'Title')},''),', ',coalesce({col(T14, 'Contact name')},''),' ',coalesce({col(T14, 'Mobile')},''),'. Fix first: ',coalesce({col(T14, 'Offer interest')}?['Value'],{col(T14, 'Biggest time drain')},'not given'),'.')"
 _draft_id14 = "string(coalesce(body('Lead_sms_draft')?['Id'],body('Lead_sms_draft')?['d']?['Id'],''))"
-inner14["Lead_sms_if_mobile"]["actions"]["Text_Mitch_new_lead"] = text_mitch(f"concat({_t14},' First text ',{_draft_id14},' is ready. Reply YES to send it.')",
+_who14 = f"concat(coalesce({col(T14, 'Contact name')},''),' (',coalesce({col(T14, 'Title')},''),')')"
+inner14["Lead_sms_if_mobile"]["actions"]["Text_Mitch_new_lead"] = text_mitch(f"concat({_who14},' has not booked yet. First text ',{_draft_id14},' is ready. Reply YES to send it.')",
     {"Lead_sms_draft": ["Succeeded"]}, ref=f"concat('approve-',{_draft_id14})")
-inner14["Lead_sms_if_mobile"]["actions"]["Text_Mitch_draft_failed"] = text_mitch(f"concat({_t14},' The first text could not be drafted, so check Approvals.')", {"Lead_sms_draft": ["Failed", "TimedOut"]})
-inner14["Lead_sms_if_mobile"]["else"]["actions"]["Text_Mitch_no_mobile"] = text_mitch(f"concat({_t14},' No Australian mobile, so no first text.')", {})
+inner14["Lead_sms_if_mobile"]["actions"]["Text_Mitch_draft_failed"] = text_mitch(f"concat({_who14},' has not booked yet, but the first text could not be drafted, so check Approvals.')", {"Lead_sms_draft": ["Failed", "TimedOut"]})
+inner14["Lead_sms_if_mobile"]["else"]["actions"]["Text_Mitch_no_mobile"] = text_mitch(f"concat({_who14},' has not booked yet. No Australian mobile, so no first text.')", {})
+# 29 Dec: the site asks people to book straight after the form, so the first text waits. Mitch hears about the enquiry at once;
+# after 2 hours, only if they still haven't booked, the first text is drafted for his YES. If they booked, nothing is drafted.
+_STAGE14 = "string(coalesce(body('Recheck_row')?[coalesce(outputs('Column_map')?['Stage'],'__none__')],''))"
 f14["If_new_enquiry"] = {"type": "If", "runAfter": {"Column_map": ["Succeeded"]}, "expression": {"and": [
         {"equals": [f"@coalesce({col(T14, 'Stage')}?['Value'],{col(T14, 'Stage')})", "Contacted"]}, {"equals": [f"@empty({col(T14, 'Mobile')})", False]}]},
-    "actions": inner14, "else": {"actions": {}}}
-package("xero/F14_Mediawise_Lead_first_text.zip", "F14 Mediawise Lead first text", "NEEDS MOBILE MESSAGE: when a Contacted pipeline row with a mobile appears, draft the first text with the booking link into Approvals",
+    "actions": {
+        "Text_Mitch_enquiry": text_mitch(f"concat({_t14},' If they have not booked in 2 hours, I will draft the first text.')", {}),
+        "Wait_2_hours": {"type": "Wait", "runAfter": {"Text_Mitch_enquiry": ["Succeeded", "Failed"]}, "inputs": {"interval": {"count": 2, "unit": "Hour"}}},
+        "Recheck_row": sp_get(f"_api/web/lists/getbytitle('{LIST}')/items(@{{{T14}?['ID']}})", {"Wait_2_hours": ["Succeeded"]}),
+        "If_not_booked": {"type": "If", "runAfter": {"Recheck_row": ["Succeeded"]},
+            "expression": {"equals": [f"@contains(createArray('New lead','Contacted'),{_STAGE14})", True]},
+            "actions": inner14, "else": {"actions": {}}},
+    }, "else": {"actions": {}}}
+# No run limit: each run waits 2 hours, and one at a time would hold back the next enquiry's alert.
+package("xero/F14_Mediawise_Lead_first_text.zip", "F14 Mediawise Lead first text", "NEEDS MOBILE MESSAGE: when a Contacted pipeline row with a mobile appears, text Mitch; after 2 hours, if they still have not booked, draft the first text into Approvals",
         {"When_a_pipeline_item_is_created": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 3}, "splitOn": "@triggerOutputs()?['body/value']",
-            "runtimeConfiguration": {"concurrency": {"runs": 1}},
             "inputs": {"host": {"connectionName": SP, "operationId": "GetOnNewItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": SITE, "table": LIST_GUID}, "authentication": "@parameters('$authentication')"}}},
         f14, [SP])
 
@@ -480,18 +512,23 @@ f16["Get_sessions"]["inputs"]["retryPolicy"] = {"type": "none"}
 _now_s = "div(sub(ticks(utcNow()),ticks('1970-01-01T00:00:00Z')),10000000)"
 f16["Paid_sessions"] = {"type": "Query", "runAfter": {"Get_sessions": ["Succeeded"]}, "inputs": {"from": f"@coalesce({xj('Get_sessions')}?['data'],json('[]'))",
     "where": f"@and(equals(coalesce(item()?['payment_status'],''),'paid'),equals(coalesce(item()?['mode'],''),'payment'),greater(int(coalesce(item()?['created'],0)),sub({_now_s},259200)))"}}
-_pay_stage, _pay_last, _pay_body = safe_fields("StripePay", [("Stage", "'Build'"),
+_pay_stage, _pay_last, _pay_body = safe_fields("StripePay", [("Stage", "'Onboarding'"),
     ("Notes", f"concat(coalesce({C(R16, 'Notes')},''),{NL},'[Stripe ',{S16}?['id'],' ',{today_local},']')")], {"Tick_deposit_paid": ["Succeeded"]})
 _pay_stage["StripePay_save"] = sp_update(f"{R16}?['ID']", _pay_body, {_pay_last: ["Succeeded"]})
 f16["For_each_session"] = {"type": "Foreach", "foreach": "@body('Paid_sessions')", "runAfter": {"Paid_sessions": ["Succeeded"]},
     "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": {
-    "Row_for_session": {"type": "Query", "runAfter": {}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+    # 29 Dec: the accept screen's Pay your deposit button tags the payment with the row's Accept token (client_reference_id),
+    # so a deposit paid with another email still matches. The email match stays as the fallback.
+    "Rows_by_tag": {"type": "Query", "runAfter": {}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+        "where": f"@and(greater(length(trim(coalesce({S16}?['client_reference_id'],''))),20),equals(coalesce({C('item()', 'Accept token')},''),trim(coalesce({S16}?['client_reference_id'],''))),not(contains(coalesce({C('item()', 'Notes')},''),concat('[Stripe ',{S16}?['id'],' '))))"}},
+    "Rows_by_email": {"type": "Query", "runAfter": {"Rows_by_tag": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
         "where": f"@and(greater(length(trim(coalesce({S16}?['customer_details']?['email'],''))),3),equals(toLower(trim(coalesce({C('item()', 'Email')},''))),toLower(trim({S16}?['customer_details']?['email']))),not(contains(coalesce({C('item()', 'Notes')},''),concat('[Stripe ',{S16}?['id'],' '))))"}},
+    "Row_for_session": {"type": "Query", "runAfter": {"Rows_by_email": ["Succeeded"]}, "inputs": {"from": "@if(greater(length(body('Rows_by_tag')),0),body('Rows_by_tag'),body('Rows_by_email'))", "where": "@true"}},
     "If_matched": {"type": "If", "runAfter": {"Row_for_session": ["Succeeded"]}, "expression": {"greater": ["@length(body('Row_for_session'))", 0]},
         "actions": {"Tick_deposit_paid": sp_update(f"{R16}?['ID']", "@" + dep_set.replace("ROW", R16).replace(M, M), {}), **_pay_stage,
                     **jobs_upsert("Stripe_job", R16, "deposit", "Deposit paid (Stripe)", {"Tick_deposit_paid": ["Succeeded"]}),
-                    "Deposit_alert": teams(f"<p><b>Deposit paid on Stripe: @{{{R16}?['Title']}}.</b> $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Stage moved to Build. Time to start.</p>", {"StripePay_save": ["Succeeded", "Failed"]}),
-                    "Deposit_text": text_mitch(f"concat('Paid on Stripe: ',{R16}?['Title'],' deposit $',formatNumber(div(float(coalesce({S16}?['amount_subtotal'],0)),100),'#,##0'),' + GST. Stage now Build.')", {"StripePay_save": ["Succeeded", "Failed"]})},
+                    "Deposit_alert": teams(f"<p><b>Deposit paid on Stripe: @{{{R16}?['Title']}}.</b> $@{{div(float(coalesce({S16}?['amount_subtotal'],0)),100)}} ex GST. Stage moved to Onboarding. The onboarding form email is ready to approve.</p>", {"StripePay_save": ["Succeeded", "Failed"]}),
+                    "Deposit_text": text_mitch(f"concat('Paid on Stripe: ',{R16}?['Title'],' deposit $',formatNumber(div(float(coalesce({S16}?['amount_subtotal'],0)),100),'#,##0'),' + GST. Stage now Onboarding.')", {"StripePay_save": ["Succeeded", "Failed"]})},
         "else": {"actions": {
             "Unmatched_alert": {"type": "If", "runAfter": {}, "expression": {"and": [
                 {"greater": [f"@int(coalesce({S16}?['created'],0))", f"@sub({_now_s},1500)"]},
@@ -508,7 +545,7 @@ f16["For_each_session"]["actions"]["If_matched"]["actions"]["If_first_deposit"] 
         f"Hi @{{{_first16}}},\n\nThanks, your deposit has come through.\n\nThe next step is a short onboarding form so I can get started: https://mediawisesolutions.au/onboarding/\n\nThe form also asks when you would like to kick off.\n\n{SIG_TXT}",
         f"{R16}?['Title']", "Onboarding", f"{R16}?['ID']", "Stripe deposit received. Check it was a deposit, then approve to send the onboarding form.", {})},
     "else": {"actions": {}}}
-package("xero/F16_Mediawise_Stripe_deposits.zip", "F16 Mediawise Stripe deposits", "NEEDS STRIPE: every 15 minutes, finds paid Stripe deposits, ticks Deposit paid, moves Stage to Build, updates Mediawise Jobs",
+package("xero/F16_Mediawise_Stripe_deposits.zip", "F16 Mediawise Stripe deposits", "NEEDS STRIPE: every 15 minutes, finds paid Stripe deposits (by the proposal tag, then email), ticks Deposit paid, moves Stage to Onboarding, updates Mediawise Jobs",
         {"Recurrence": {**ONE_AT_A_TIME, "type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 15, "timeZone": TZ}}}, f16, [SP, TM, ST])
 
 # ---------------- F17 Call notes prompt (7 Dec) ----------------

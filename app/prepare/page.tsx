@@ -17,7 +17,7 @@ export default function Prepare() {
         <div className="container">
           <span className="eyebrow">Before our chat</span>
           <h1>A few quick questions.</h1>
-          <p className="lead">About 3 minutes. If a section doesn&apos;t fit your business, pick Not applicable and it skips ahead.</p>
+          <p className="lead">About 5 minutes. If a section doesn&apos;t fit your business, pick Not applicable and it skips ahead.</p>
         </div>
       </section>
       <section className="section">

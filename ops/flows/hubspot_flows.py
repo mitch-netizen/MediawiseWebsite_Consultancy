@@ -192,7 +192,7 @@ def _choice(x):
 STAGE26 = _choice(col(T26, "Stage"))
 DISC26 = col(T26, "Discovery date")
 EXTRA26 = (f"if(equals({STAGE26},'Discovery booked'),if(empty({DISC26}),'Discovery call booked.',concat('Discovery call: ',formatDateTime(convertFromUtc({DISC26},'{TZ}'),'dddd d MMMM, h:mm tt'))),"
-           f"if(contains(createArray('New lead','Contacted'),{STAGE26}),concat('Fix first: ',coalesce({col(T26, 'Biggest time drain')},'not given'),'. Source: ',coalesce({col(T26, 'Source')},'not given'),'.'),''))")
+           f"if(contains(createArray('New lead','Contacted'),{STAGE26}),concat('Fix first: ',coalesce({col(T26, 'Biggest time drain')},'not given'),'. Source: ',coalesce({_choice(col(T26, 'Source'))},'not given'),'.'),''))")
 f26 = column_map_actions({})
 f26.pop("Get_pipeline_items")
 f26["If_contactable"] = {"type": "If", "runAfter": {"Column_map": ["Succeeded"]},

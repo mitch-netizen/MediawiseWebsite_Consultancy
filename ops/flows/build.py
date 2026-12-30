@@ -378,7 +378,8 @@ package("F2_Mediawise_Lead_nudge.zip", "F2 Mediawise Lead nudge", "Daily follow 
 
 # ---------------- F3 Discovery booked ----------------
 T = "triggerOutputs()?['body']"
-L3 = "first(body('Find_matching_lead'))"
+# last(): rows come back oldest first, so a lead who enquired twice books against the newest row.
+L3 = "last(body('Find_matching_lead'))"
 CALL_DAY = f"formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')"
 CALL_TIME = f"formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')"
 def PREP_EMAIL_HTML(opening):

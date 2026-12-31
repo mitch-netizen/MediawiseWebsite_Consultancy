@@ -106,7 +106,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
         <div className="container split">
           <div>
             <h2>Book a 20 minute chat</h2>
-            <p>20 minutes, no slides, no hard sell. You tell me how {o.name.toLowerCase()} works in your business today, and I tell you straight whether this build fits. If it doesn&apos;t, I&apos;ll say so.</p>
+            <p>20 minutes, no slides, no hard sell. You tell me how things run in your business today, and I tell you straight whether this build fits. If it doesn&apos;t, I&apos;ll say so.</p>
             <ol className="next-steps">
               <li><strong>Your details.</strong> A few quick answers, under a minute.</li>
               <li><strong>Pick a time.</strong> My calendar opens straight after.</li>

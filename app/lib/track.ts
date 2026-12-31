@@ -29,12 +29,13 @@ export function track(event: MwEvent, extra: Record<string, string> = {}) {
     if (GTM_ID) {
       // Tag Manager listens for these as custom events (trigger on the event name, read the rest as variables).
       (window.dataLayer = window.dataLayer || []).push({ event, ...params });
-      return;
+    } else {
+      window.gtag?.("event", event, params);
+      if (event === "generate_lead" && ADS_ID && ADS_LEAD_LABEL) {
+        window.gtag?.("event", "conversion", { send_to: `${ADS_ID}/${ADS_LEAD_LABEL}` });
+      }
     }
-    window.gtag?.("event", event, params);
-    if (event === "generate_lead" && ADS_ID && ADS_LEAD_LABEL) {
-      window.gtag?.("event", "conversion", { send_to: `${ADS_ID}/${ADS_LEAD_LABEL}` });
-    }
+    // The Meta pixel is loaded by the site, not GTM, so it always gets the event here.
     window.fbq?.("track", META[event]);
   } catch {
     /* never let tracking break the page */

@@ -119,7 +119,7 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(prep ? { answers: sent, lead, website: honey, token } : { answers: sent, tracking: trackingDetails(), website: honey, token }),
       });
-      if (res.ok && !prep) track("generate_lead");
+      if (res.ok) track(prep ? "questionnaire_submit" : "generate_lead");
       setStatus(res.ok ? "done" : "failed");
     } catch {
       setStatus("failed");

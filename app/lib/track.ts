@@ -10,10 +10,10 @@ declare global {
   }
 }
 
-export type MwEvent = "book_call_click" | "phone_click" | "email_click" | "pay_deposit_click" | "generate_lead";
+export type MwEvent = "book_call_click" | "phone_click" | "email_click" | "pay_deposit_click" | "generate_lead" | "questionnaire_submit";
 
-// Meta standard events that best match each action.
-const META: Record<MwEvent, string> = {
+// Meta standard events that best match each action. Events left out here go to Tag Manager only.
+const META: Partial<Record<MwEvent, string>> = {
   book_call_click: "Contact",
   phone_click: "Contact",
   email_click: "Contact",
@@ -36,7 +36,8 @@ export function track(event: MwEvent, extra: Record<string, string> = {}) {
       }
     }
     // The Meta pixel is loaded by the site, not GTM, so it always gets the event here.
-    window.fbq?.("track", META[event]);
+    const metaEvent = META[event];
+    if (metaEvent) window.fbq?.("track", metaEvent);
   } catch {
     /* never let tracking break the page */
   }

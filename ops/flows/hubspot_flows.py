@@ -205,17 +205,20 @@ package("xero/F26_Mediawise_Pipeline_to_HubSpot.zip", "F26 Mediawise Pipeline to
             "inputs": {"host": {"connectionName": SP, "operationId": "GetOnUpdatedItems", "apiId": f"/providers/Microsoft.PowerApps/apis/{SP}"}, "parameters": {"dataset": SITE, "table": LIST_GUID}, "authentication": "@parameters('$authentication')"}}},
         f26, [SP])
 
-# ---------------- F27 Chat booked in HubSpot (31 Dec) ----------------
-# Replaces F3 once the website books through HubSpot meetings ("20 Min Discovery", meetings-ap1.hubspot.com/mws/20-min-discovery).
-# Every 5 minutes it reads meetings booked on a HubSpot scheduling page in the 5 minute window that ended a minute ago
-# (the minute allows for HubSpot's search to catch up). Windows never overlap, so a booking is handled once.
-# For each booking: the contact's open deal in "Mediawise journey" moves to Chat booked, or a new deal is made (Deal source
-# Booked call, Offer from their "Fix first" answer), linked to the contact and its company. Mitch gets a Teams card with the
-# booking form answers at once, and a Teams reminder and a text 30 minutes before, unless the meeting was cancelled.
+# ---------------- F27 Chat booked in HubSpot, F28 Chat reminder (31 Dec) ----------------
+# F27 replaces F3 once the website books through HubSpot meetings ("20 Min Discovery", meetings-ap1.hubspot.com/mws/20-min-discovery).
+# Every 5 minutes it reads meetings booked on a HubSpot scheduling page in the last hour, so a failed run or a booking that
+# reached HubSpot's search late is picked up by a later run. The contact's deals in "Mediawise journey" make it run once:
+#   no deal, or the newest is Lost      -> a new deal at Chat booked (Deal source Booked call, Offer from their "Fix first" answer)
+#   newest is New lead, Contacted, Nurture -> moved to Chat booked
+#   anything else (Chat booked or later) -> already handled, or an existing client: left alone
+# Only a booking that makes or moves a deal tells Mitch (Teams card and text with the booking answers). Runs one at a time.
+# F28 reminds Mitch 30 minutes before every chat booked on a scheduling page that isn't cancelled (Teams and a text).
 # Nothing goes to the prospect: HubSpot sends its own confirmation and reminders, and the questionnaire is on the booking form.
 PIPELINE_ID = "default"
-OPEN_STAGES = ["4396738030", "4396738031", "4396738032", "appointmentscheduled"]   # New lead, Contacted, Nurture, Chat booked
+PRE_STAGES = ["4396738030", "4396738031", "4396738032"]   # New lead, Contacted, Nurture
 CHAT_BOOKED = "appointmentscheduled"
+BOOKING_SOURCES = ["MEETINGS_PUBLIC", "MEETINGS_EMBEDDED"]
 def _ms(x):
     return f"string(div(sub(ticks({x}),621355968000000000),10000))"
 RUN_AT = "coalesce(trigger()?['scheduledTime'],utcNow())"
@@ -249,8 +252,9 @@ OFFER27 = f"coalesce(json('{json.dumps(OFFER_OF)}')?[coalesce({C27}?['fix_first'
 ANSWERS_HTML = (f"concat('Fix first: ',{_label('fix_first')},'<br>Team: ',{_label('team_size')},'<br>Enquiries come from: ',{SOURCES27},"
                 f"'<br>Quotes take: ',{_label('quote_turnaround')},'<br>Invoices chased: ',{_label('invoice_chasing')},'<br>Accounting: ',{_label('accounting_software')})")
 CONTACT_LINE = f"concat(coalesce({C27}?['mobilephone'],{C27}?['phone'],'no mobile'),' | ',coalesce({C27}?['email'],''))"
-DEAL_LINK = f"concat('https://app-ap1.hubspot.com/contacts/444059314/record/0-1/',{CID27})"
-DEAL_FOUND = "first(coalesce(body('Find_open_deal')?['results'],json('[]')))"
+CONTACT_LINK = f"concat('https://app-ap1.hubspot.com/contacts/444059314/record/0-1/',{CID27})"
+LATEST_DEAL = "first(coalesce(body('Find_deals')?['results'],json('[]')))"
+LATEST_STAGE = f"coalesce({LATEST_DEAL}?['properties']?['dealstage'],'')"
 deal_props = (f"setProperty(setProperty(setProperty(setProperty(json('{{}}'),'dealname',concat(if(empty({BIZ27}),{NAME27},{BIZ27}),' discovery chat')),"
               f"'pipeline','{PIPELINE_ID}'),'dealstage','{CHAT_BOOKED}'),'deal_source','booked_call')")
 deal_props = f"if(empty({OFFER27}),{deal_props},setProperty({deal_props},'offer',{OFFER27}))"
@@ -258,65 +262,81 @@ _atype = "\"},\"types\":[{\"associationCategory\":\"HUBSPOT_DEFINED\",\"associat
 deal_assoc = (f"json(concat('[{{\"to\":{{\"id\":\"',{CID27},'{_atype}3}}]}}',"
               f"if(empty({COID27}),'',concat(',{{\"to\":{{\"id\":\"',{COID27},'{_atype}5}}]}}')),']'))")
 MEET_PROPS = "hs_meeting_title,hs_meeting_start_time,hs_meeting_end_time,hs_meeting_outcome,hs_meeting_location,hs_meeting_external_url"
+CONTACT_PROPS = "firstname,lastname,email,mobilephone,phone,company,fix_first,team_size,enquiry_sources,quote_turnaround,invoice_chasing,accounting_software"
 JOIN27 = f"coalesce({B27}?['properties']?['hs_meeting_external_url'],{B27}?['properties']?['hs_meeting_location'],'')"
+HAS_CONTACT = {"and": [{"not": {"equals": [f"@{CID27}", ""]}}, {"not": {"equals": [f"@{CID27}", "null"]}}]}
 
-booking_actions = {
-    "Get_booking": hs("GetMeeting", {"meetingId": "@{items('For_each_booking')?['id']}", "properties": MEET_PROPS, "associations": "contacts"}, {}),
-    "If_booked_by_a_contact": {"type": "If", "runAfter": {"Get_booking": ["Succeeded"]},
-        "expression": {"and": [{"not": {"equals": [f"@{CID27}", ""]}}, {"not": {"equals": [f"@{CID27}", "null"]}}]},
-        "actions": {
-            "Get_contact": hs("GetContact", {"contactId": f"@{{{CID27}}}", "associations": "companies",
-                "properties": "firstname,lastname,email,mobilephone,phone,company,fix_first,team_size,enquiry_sources,quote_turnaround,invoice_chasing,accounting_software"}, {}),
-            "Find_open_deal": hs("SearchDeals", {"body": {"filterGroups": [{"filters": [
-                    {"propertyName": "associations.contact", "operator": "EQ", "value": f"@{{{CID27}}}"},
-                    {"propertyName": "pipeline", "operator": "EQ", "value": PIPELINE_ID},
-                    {"propertyName": "dealstage", "operator": "IN", "values": OPEN_STAGES}]}],
-                "properties": ["dealname", "dealstage"], "sorts": [{"propertyName": "createdate", "direction": "DESCENDING"}], "limit": 1}}, {"Get_contact": ["Succeeded"]}),
-            "If_open_deal": {"type": "If", "runAfter": {"Find_open_deal": ["Succeeded"]},
-                "expression": {"equals": [f"@empty({DEAL_FOUND})", False]},
-                "actions": {"Move_deal_to_chat_booked": hs("UpdateDeal", {"dealId": f"@{{{DEAL_FOUND}?['id']}}", "body": {"properties": {"dealstage": CHAT_BOOKED}}}, {})},
-                "else": {"actions": {"Create_deal": hs("CreateDeal", {"body": f"@setProperty(setProperty(json('{{}}'),'properties',{deal_props}),'associations',{deal_assoc})"}, {}, retry=False)}}},
-            # HubSpot only moves a lifecycle stage forward, so a refusal here is fine.
-            "Set_lifecycle": hs("UpdateContact", {"contactId": f"@{{{CID27}}}", "body": {"properties": {"lifecyclestage": "salesqualifiedlead"}}}, {"If_open_deal": ["Succeeded", "Failed"]}),
-            # Until the enquiry form and the first text flows (F1W, F14, F13, F2) move to HubSpot deals, the Lists pipeline row
-            # for this email moves to Discovery booked too, so nobody who has booked gets a "you haven't booked yet" text.
-            **column_map_actions({"Set_lifecycle": ["Succeeded", "Failed"]}),
-            "Find_list_row": {"type": "Query", "runAfter": {"Get_pipeline_items": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
-                "where": f"@and(equals(toLower(coalesce(item()?[coalesce({M}?['Email'],'__none__')],'')),toLower(coalesce({C27}?['email'],'-'))),contains(createArray('New lead','Contacted','Nurture'),item()?[coalesce({M}?['Stage'],'__none__')]))"}},
-            "If_list_row": {"type": "If", "runAfter": {"Find_list_row": ["Succeeded"]}, "expression": {"greater": ["@length(body('Find_list_row'))", 0]},
-                "actions": sp_update_safe("Listbooked", "last(body('Find_list_row'))?['ID']", [("Stage", "'Discovery booked'"), ("Discovery date", START27),
-                    ("Next action date", f"formatDateTime(convertFromUtc({START27},'{TZ}'),'yyyy-MM-dd')")], {}),
-                "else": {"actions": {}}},
-            "Tell_Mitch_in_Teams": teams(f"<p><b>Chat booked: @{{{WHO27}}}</b></p><p>@{{{WHEN27}}}<br>@{{{CONTACT_LINE}}}</p><p>@{{{ANSWERS_HTML}}}</p><p><a href=\"@{{{DEAL_LINK}}}\">Open in HubSpot</a></p>",
-                {"Set_lifecycle": ["Succeeded", "Failed"]}),
-            "Text_Mitch_booking": text_mitch(f"concat('Chat booked: ',{WHO27},', ',formatDateTime(convertFromUtc({START27},'{TZ}'),'ddd d MMM h:mm tt'),'. Fix first: ',{_label('fix_first')},'.')",
-                {"Set_lifecycle": ["Succeeded", "Failed"]}),
-            "If_more_than_30_minutes_away": {"type": "If", "runAfter": {"Tell_Mitch_in_Teams": ["Succeeded", "Failed"], "Text_Mitch_booking": ["Succeeded", "Failed"]},
-                "expression": {"greater": [f"@ticks({START27})", "@ticks(addMinutes(utcNow(),31))"]},
-                "actions": {
-                    "Wait_until_30_minutes_before": {"type": "Wait", "runAfter": {}, "inputs": {"until": {"timestamp": f"@{{addMinutes({START27},-30)}}"}}},
-                    "Recheck_booking": hs("GetMeeting", {"meetingId": "@{items('For_each_booking')?['id']}", "properties": MEET_PROPS}, {"Wait_until_30_minutes_before": ["Succeeded"]}),
-                    # Skipped when cancelled, or when it was moved to another time (the new time gets no reminder: HubSpot reminds Mitch itself).
-                    "If_still_on": {"type": "If", "runAfter": {"Recheck_booking": ["Succeeded"]},
-                        "expression": {"and": [{"not": {"equals": ["@coalesce(body('Recheck_booking')?['properties']?['hs_meeting_outcome'],'')", "CANCELED"]}},
-                                               {"equals": ["@body('Recheck_booking')?['properties']?['hs_meeting_start_time']", f"@{START27}"]}]},
-                        "actions": {
-                            "Remind_Mitch_in_Teams": teams(f"<p><b>Chat in 30 minutes: @{{{WHO27}}}</b></p><p>@{{{CONTACT_LINE}}}</p><p>@{{{ANSWERS_HTML}}}</p><p>@{{if(startsWith({JOIN27},'http'),concat('<a href=\"',{JOIN27},'\">Join the call</a> | '),'')}}<a href=\"@{{{DEAL_LINK}}}\">Open in HubSpot</a></p>", {}),
-                            "Text_Mitch_call_soon": text_mitch(f"concat('Chat in 30 min: ',{WHO27},' ',coalesce({C27}?['mobilephone'],{C27}?['phone'],''),'. Fix first: ',{_label('fix_first')},'.')", {})},
-                        "else": {"actions": {}}}},
-                "else": {"actions": {}}},
-        },
-        "else": {"actions": {}}},
-}
+def _read_booking(loop):
+    return {
+        "Get_booking": hs("GetMeeting", {"meetingId": f"@{{items('{loop}')?['id']}}", "properties": MEET_PROPS, "associations": "contacts"}, {}),
+        "Get_contact": hs("GetContact", {"contactId": f"@{{{CID27}}}", "associations": "companies", "properties": CONTACT_PROPS}, {"Get_booking": ["Succeeded"]}),
+    }
+
+def _search_bookings(name, start_prop, low, high, extra=()):
+    return hs("SearchMeetings", {"body": {"filterGroups": [{"filters": [
+            {"propertyName": "hs_meeting_source", "operator": "IN", "values": BOOKING_SOURCES},
+            {"propertyName": start_prop, "operator": "GTE", "value": f"@{{{_ms(low)}}}"},
+            {"propertyName": start_prop, "operator": "LT", "value": f"@{{{_ms(high)}}}"}, *extra]}],
+        "properties": ["hs_meeting_title", "hs_meeting_start_time"], "limit": 100}}, {})
+
+# ---- F27 ----
+f27_book = _read_booking("For_each_booking")
+f27_book["If_booked_by_a_contact"] = {"type": "If", "runAfter": {"Get_contact": ["Succeeded", "Failed"]}, "expression": HAS_CONTACT,
+    "actions": {
+        "Find_deals": hs("SearchDeals", {"body": {"filterGroups": [{"filters": [
+                {"propertyName": "associations.contact", "operator": "EQ", "value": f"@{{{CID27}}}"},
+                {"propertyName": "pipeline", "operator": "EQ", "value": PIPELINE_ID}]}],
+            "properties": ["dealname", "dealstage"], "sorts": [{"propertyName": "createdate", "direction": "DESCENDING"}], "limit": 1}}, {}),
+        "By_latest_deal": {"type": "If", "runAfter": {"Find_deals": ["Succeeded"]},
+            "expression": {"or": [{"equals": [f"@{LATEST_STAGE}", ""]}, {"equals": [f"@{LATEST_STAGE}", "closedlost"]},
+                                  {"contains": [f"@createArray({','.join(repr(x) for x in PRE_STAGES)})", f"@{LATEST_STAGE}"]}]},
+            "actions": {
+                "If_deal_to_move": {"type": "If", "runAfter": {},
+                    "expression": {"contains": [f"@createArray({','.join(repr(x) for x in PRE_STAGES)})", f"@{LATEST_STAGE}"]},
+                    "actions": {"Move_deal_to_chat_booked": hs("UpdateDeal", {"dealId": f"@{{{LATEST_DEAL}?['id']}}", "body": {"properties": {"dealstage": CHAT_BOOKED}}}, {})},
+                    "else": {"actions": {"Create_deal": hs("CreateDeal", {"body": f"@setProperty(setProperty(json('{{}}'),'properties',{deal_props}),'associations',{deal_assoc})"}, {}, retry=False)}}},
+                # HubSpot only moves a lifecycle stage forward, so a refusal here is fine.
+                "Set_lifecycle": hs("UpdateContact", {"contactId": f"@{{{CID27}}}", "body": {"properties": {"lifecyclestage": "salesqualifiedlead"}}}, {"If_deal_to_move": ["Succeeded"]}),
+                # Until the enquiry form and the first text flows (F1W, F14, F13, F2) move to HubSpot deals, the Lists pipeline row
+                # for this email moves to Discovery booked too, so nobody who has booked gets a "you haven't booked yet" text.
+                **column_map_actions({"Set_lifecycle": ["Succeeded", "Failed"]}),
+                "Find_list_row": {"type": "Query", "runAfter": {"Get_pipeline_items": ["Succeeded"]}, "inputs": {"from": "@body('Get_pipeline_items')?['value']",
+                    "where": f"@and(equals(toLower(coalesce(item()?[coalesce({M}?['Email'],'__none__')],'')),toLower(coalesce({C27}?['email'],'-'))),contains(createArray('New lead','Contacted','Nurture'),item()?[coalesce({M}?['Stage'],'__none__')]))"}},
+                "If_list_row": {"type": "If", "runAfter": {"Find_list_row": ["Succeeded"]}, "expression": {"greater": ["@length(body('Find_list_row'))", 0]},
+                    "actions": sp_update_safe("Listbooked", "last(body('Find_list_row'))?['ID']", [("Stage", "'Discovery booked'"), ("Discovery date", START27),
+                        ("Next action date", f"formatDateTime(convertFromUtc({START27},'{TZ}'),'yyyy-MM-dd')")], {}),
+                    "else": {"actions": {}}},
+                "Tell_Mitch_in_Teams": teams(f"<p><b>Chat booked: @{{{WHO27}}}</b></p><p>@{{{WHEN27}}}<br>@{{{CONTACT_LINE}}}</p><p>@{{{ANSWERS_HTML}}}</p><p><a href=\"@{{{CONTACT_LINK}}}\">Open in HubSpot</a></p>",
+                    {"If_deal_to_move": ["Succeeded"]}),
+                "Text_Mitch_booking": text_mitch(f"concat('Chat booked: ',{WHO27},', ',formatDateTime(convertFromUtc({START27},'{TZ}'),'ddd d MMM h:mm tt'),'. Fix first: ',{_label('fix_first')},'.')",
+                    {"If_deal_to_move": ["Succeeded"]}),
+            },
+            "else": {"actions": {}}},
+    },
+    "else": {"actions": {}}}
 f27 = {
-    "Find_new_bookings": hs("SearchMeetings", {"body": {"filterGroups": [{"filters": [
-            {"propertyName": "hs_meeting_source", "operator": "IN", "values": ["MEETINGS_PUBLIC", "MEETINGS_EMBEDDED"]},
-            {"propertyName": "hs_createdate", "operator": "GTE", "value": f"@{{{_ms(f'addMinutes({RUN_AT},-6)')}}}"},
-            {"propertyName": "hs_createdate", "operator": "LT", "value": f"@{{{_ms(f'addMinutes({RUN_AT},-1)')}}}"}]}],
-        "properties": ["hs_meeting_title", "hs_meeting_start_time"], "limit": 50}}, {}),
-    "For_each_booking": {"type": "Foreach", "runAfter": {"Find_new_bookings": ["Succeeded"]}, "foreach": "@coalesce(body('Find_new_bookings')?['results'],json('[]'))",
-        "runtimeConfiguration": {"concurrency": {"repetitions": 10}}, "actions": booking_actions},
+    "Find_recent_bookings": _search_bookings("Find_recent_bookings", "hs_createdate", f"addMinutes({RUN_AT},-60)", RUN_AT),
+    "For_each_booking": {"type": "Foreach", "runAfter": {"Find_recent_bookings": ["Succeeded"]}, "foreach": "@coalesce(body('Find_recent_bookings')?['results'],json('[]'))",
+        "runtimeConfiguration": {"concurrency": {"repetitions": 1}}, "actions": f27_book},
 }
-package("xero/F27_Mediawise_Chat_booked_HubSpot.zip", "F27 Mediawise Chat booked (HubSpot)", "Every 5 minutes: a chat booked on the HubSpot meetings page moves or makes the deal (Chat booked), tells Mitch in Teams with the booking answers, and reminds him 30 minutes before",
-        {"Every_5_minutes": {"type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 5}}},
+package("xero/F27_Mediawise_Chat_booked_HubSpot.zip", "F27 Mediawise Chat booked (HubSpot)", "Every 5 minutes: a chat booked on the HubSpot meetings page moves or makes the deal (Chat booked) and tells Mitch in Teams and by text with the booking answers",
+        {"Every_5_minutes": {"type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 5}, "runtimeConfiguration": {"concurrency": {"runs": 1}}}},
         f27, [HS, SP, TM])
+
+# ---- F28 ----
+# Each run looks at chats starting 30 to 35 minutes after it, so each chat gets one reminder. A missed run only loses a reminder.
+f28_book = _read_booking("For_each_chat")
+f28_book["If_still_on"] = {"type": "If", "runAfter": {"Get_contact": ["Succeeded", "Failed"]},
+    "expression": {"and": [HAS_CONTACT, {"not": {"equals": [f"@coalesce({B27}?['properties']?['hs_meeting_outcome'],'')", "CANCELED"]}}]},
+    "actions": {
+        "Remind_Mitch_in_Teams": teams(f"<p><b>Chat in 30 minutes: @{{{WHO27}}}</b></p><p>@{{{CONTACT_LINE}}}</p><p>@{{{ANSWERS_HTML}}}</p><p>@{{if(startsWith({JOIN27},'http'),concat('<a href=\"',{JOIN27},'\">Join the call</a> | '),'')}}<a href=\"@{{{CONTACT_LINK}}}\">Open in HubSpot</a></p>", {}),
+        "Text_Mitch_call_soon": text_mitch(f"concat('Chat in 30 min: ',{WHO27},' ',coalesce({C27}?['mobilephone'],{C27}?['phone'],''),'. Fix first: ',{_label('fix_first')},'.')", {})},
+    "else": {"actions": {}}}
+f28 = {
+    "Find_chats_starting_soon": _search_bookings("Find_chats_starting_soon", "hs_meeting_start_time", f"addMinutes({RUN_AT},30)", f"addMinutes({RUN_AT},35)"),
+    "For_each_chat": {"type": "Foreach", "runAfter": {"Find_chats_starting_soon": ["Succeeded"]}, "foreach": "@coalesce(body('Find_chats_starting_soon')?['results'],json('[]'))",
+        "runtimeConfiguration": {"concurrency": {"repetitions": 5}}, "actions": f28_book},
+}
+package("xero/F28_Mediawise_Chat_reminder_HubSpot.zip", "F28 Mediawise Chat reminder (HubSpot)", "Every 5 minutes: reminds Mitch in Teams and by text 30 minutes before a chat booked on the HubSpot meetings page, with the booking answers",
+        {"Every_5_minutes": {"type": "Recurrence", "recurrence": {"frequency": "Minute", "interval": 5}}},
+        f28, [HS, TM])

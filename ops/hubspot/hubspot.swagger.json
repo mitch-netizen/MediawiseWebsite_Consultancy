@@ -2,7 +2,7 @@
  "swagger": "2.0",
  "info": {
   "title": "HubSpot Mediawise",
-  "description": "Mediawise in HubSpot (CRM v3): search, create and update companies and contacts, and log notes, emails and texts on them. Auth: a HubSpot service key, typed as Bearer <key> when you make the connection.",
+  "description": "Mediawise in HubSpot (CRM v3): search, create and update companies, contacts and deals, read meetings booked on the scheduling page, and log notes, emails and texts. Auth: a HubSpot service key, typed as Bearer <key> when you make the connection.",
   "version": "1.1"
  },
  "host": "api.hubapi.com",
@@ -177,6 +177,47 @@
       }
      }
     }
+   },
+   "get": {
+    "operationId": "GetContact",
+    "summary": "Get a contact",
+    "parameters": [
+     {
+      "name": "contactId",
+      "in": "path",
+      "required": true,
+      "type": "string",
+      "x-ms-summary": "contactId"
+     },
+     {
+      "name": "properties",
+      "in": "query",
+      "required": false,
+      "type": "string",
+      "description": "Comma separated property names"
+     },
+     {
+      "name": "associations",
+      "in": "query",
+      "required": false,
+      "type": "string",
+      "description": "Comma separated object types, e.g. companies,deals"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
    }
   },
   "/crm/v3/objects/companies/{companyId}": {
@@ -292,6 +333,221 @@
       "schema": {
        "type": "object"
       }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/meetings/search": {
+   "post": {
+    "operationId": "SearchMeetings",
+    "summary": "Search meetings",
+    "description": "Body: filterGroups, properties, sorts, limit.",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/meetings/{meetingId}": {
+   "get": {
+    "operationId": "GetMeeting",
+    "summary": "Get a meeting",
+    "parameters": [
+     {
+      "name": "meetingId",
+      "in": "path",
+      "required": true,
+      "type": "string",
+      "x-ms-summary": "meetingId"
+     },
+     {
+      "name": "properties",
+      "in": "query",
+      "required": false,
+      "type": "string",
+      "description": "Comma separated property names"
+     },
+     {
+      "name": "associations",
+      "in": "query",
+      "required": false,
+      "type": "string",
+      "description": "Comma separated object types, e.g. contacts"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/deals/search": {
+   "post": {
+    "operationId": "SearchDeals",
+    "summary": "Search deals",
+    "description": "Body: filterGroups, properties, sorts, limit.",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/deals": {
+   "post": {
+    "operationId": "CreateDeal",
+    "summary": "Create a deal",
+    "description": "Body: properties, associations.",
+    "parameters": [
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   }
+  },
+  "/crm/v3/objects/deals/{dealId}": {
+   "patch": {
+    "operationId": "UpdateDeal",
+    "summary": "Update a deal",
+    "description": "Body: properties.",
+    "parameters": [
+     {
+      "name": "dealId",
+      "in": "path",
+      "required": true,
+      "type": "string",
+      "x-ms-summary": "dealId"
+     },
+     {
+      "name": "body",
+      "in": "body",
+      "required": true,
+      "schema": {
+       "type": "object"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "schema": {
+       "type": "object"
+      }
+     },
+     "201": {
+      "description": "Created",
+      "schema": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "get": {
+    "operationId": "GetDeal",
+    "summary": "Get a deal",
+    "parameters": [
+     {
+      "name": "dealId",
+      "in": "path",
+      "required": true,
+      "type": "string",
+      "x-ms-summary": "dealId"
+     },
+     {
+      "name": "properties",
+      "in": "query",
+      "required": false,
+      "type": "string",
+      "description": "Comma separated property names"
+     },
+     {
+      "name": "associations",
+      "in": "query",
+      "required": false,
+      "type": "string",
+      "description": "Comma separated object types"
      }
     ],
     "responses": {

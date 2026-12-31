@@ -24,6 +24,8 @@ export default function Header() {
   const svcRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname() || "";
   const landing = LANDING_PATHS.some((p) => pathname.startsWith(p));
+  // Offer pages and campaign pages carry the enquiry form (#details), so booking buttons stay on the page.
+  const bookHref = landing || /^\/automation\/[^/]+\/?$/.test(pathname) ? "#details" : BOOK_PATH;
 
   useEffect(() => {
     const close = (e: MouseEvent) => { if (svcRef.current && !svcRef.current.contains(e.target as Node)) setSvc(false); };
@@ -41,7 +43,7 @@ export default function Header() {
           <span className="brand"><Image src="/logo-horizontal-dark.png" alt="Mediawise Solutions" width={390} height={181} priority /></span>
           <div className="lp-actions">
             <a className="lp-phone" href={PHONE_HREF}>Call {PHONE}</a>
-            <a className="btn btn-primary" href={BOOK_PATH}>Book a 20 minute chat</a>
+            <a className="btn btn-primary" href={bookHref}>Book a 20 minute chat</a>
           </div>
         </div>
       </header>
@@ -71,8 +73,9 @@ export default function Header() {
           {links.map((l) => (
             <Link key={l.href} href={l.href}>{l.label}</Link>
           ))}
-          <a className="btn btn-primary" href={BOOK_PATH}>Book a call</a>
+          <a className="btn btn-primary" href={bookHref}>Book a call</a>
         </nav>
+        <a className="btn btn-primary m-book" href={bookHref}>Book a call</a>
         <button className="menu-toggle" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen(!open)}>
           {open ? "Close" : "Menu"}
         </button>
@@ -84,7 +87,7 @@ export default function Header() {
         {[...mobileExtra, ...links].map((l) => (
           <Link key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</Link>
         ))}
-        <a href={BOOK_PATH}>Book a 20 minute chat</a>
+        <a className="btn btn-primary m-book-link" href={bookHref} onClick={() => setOpen(false)}>Book a 20 minute chat</a>
       </nav>
     </header>
   );

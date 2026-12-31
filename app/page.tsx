@@ -30,6 +30,7 @@ export default function Home() {
             <a className="btn btn-primary" href={BOOK_PATH}>Book a 20 minute chat</a>
             <Link className="text-link" href="/how-it-works">See how it works</Link>
           </div>
+          <p className="muted small" style={{ marginTop: 20 }}>Based in Central Queensland. In person around Gladstone and Rockhampton, online anywhere in Australia.</p>
 
           <figure className="chain">
             <svg viewBox="0 0 1136 80" role="img" aria-label="Four stages from enquiry to payment: get found, win the work, deliver it, get paid">
@@ -100,12 +101,12 @@ export default function Home() {
             <li>
               <span className="step-num tone-teal">2</span>
               <h3>Your proposal</h3>
-              <p>A fixed price proposal for an automation build, or a quote for bespoke work, after the chat.</p>
+              <p>If I can help, you get it in writing. Automation builds have a fixed price. Everything else is quoted to suit your business.</p>
             </li>
             <li>
               <span className="step-num tone-blue">3</span>
-              <h3>Build and results</h3>
-              <p>I build it, you see the before and after numbers at day 30.</p>
+              <h3>The work, then the numbers</h3>
+              <p>I do the work, and we record the number before and after, so you can see what changed.</p>
             </li>
           </ol>
           <p style={{ marginTop: 40 }}><Link className="text-link" href="/who-its-for">Not sure it&apos;s you? See who I work with</Link></p>

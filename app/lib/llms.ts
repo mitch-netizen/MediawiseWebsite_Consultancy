@@ -1,4 +1,11 @@
+import { getPublishedPosts } from "./blog";
 import { SITE_URL, EMAIL, PHONE, ABN, areas, offers, faqs, aud, bundles, paymentSchedule } from "./content";
+
+function blogLines() {
+  const posts = getPublishedPosts();
+  if (!posts.length) return "";
+  return `\n## Articles\n${posts.map((p) => `- [${p.title}](${SITE_URL}/blog/${p.slug}/): ${p.description}`).join("\n")}\n`;
+}
 
 export function llmsSummary() {
   return `# Mediawise Solutions
@@ -21,7 +28,7 @@ ${offers.map((o) => `- [${o.name}](${SITE_URL}/automation/${o.slug}/): ${o.fixes
 - [How it works and FAQs](${SITE_URL}/how-it-works/): the engagement process and common questions
 - [About Mitch Harris](${SITE_URL}/about/): background and track record
 - [Automation pricing](${SITE_URL}/pricing/): setup prices, bundles, care plans and payment terms
-
+${blogLines()}
 ## Optional
 - [Full text for AI assistants](${SITE_URL}/llms-full.txt)
 `;

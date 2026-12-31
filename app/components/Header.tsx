@@ -14,6 +14,7 @@ const serviceLinks = [
 const links = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
+  { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ];
 const mobileExtra = [{ href: "/who-its-for", label: "Who it's for" }];

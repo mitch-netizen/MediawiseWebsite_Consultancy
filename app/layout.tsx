@@ -9,13 +9,13 @@ import { SITE_URL, EMAIL, ABN, offers, LINKEDIN_URL, GOOGLE_PROFILE_URL } from "
 import { OG_IMAGE } from "./lib/seo";
 
 const display = localFont({ src: "./fonts/Fraunces-Full.woff2", variable: "--font-display", weight: "100 900", display: "swap" });
-const body = localFont({ src: "./fonts/DMSans-Variable.ttf", variable: "--font-body", weight: "300 700", display: "swap" });
-const serif = localFont({ src: "./fonts/Fraunces-Italic.ttf", variable: "--font-serif", style: "italic", weight: "300 700", display: "swap" });
+const body = localFont({ src: "./fonts/DMSans-Variable.woff2", variable: "--font-body", weight: "300 700", display: "swap" });
+const serif = localFont({ src: "./fonts/Fraunces-Italic.woff2", variable: "--font-serif", style: "italic", weight: "300 400", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Marketing, Sales and Automation Consultant | Mediawise Solutions",
+    default: "Marketing, Sales and Automation Consultant, Central QLD | Mediawise Solutions",
     template: "%s | Mediawise Solutions",
   },
   description:

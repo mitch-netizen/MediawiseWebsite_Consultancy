@@ -1,5 +1,5 @@
 export const LINKEDIN_URL = "https://www.linkedin.com/company/mediawise-solutions/";
-export const GOOGLE_PROFILE_URL = "https://maps.app.goo.gl/Hyzm9KtwaJgj87Lw8?g_st=ac";
+export const GOOGLE_PROFILE_URL = "https://maps.app.goo.gl/Hyzm9KtwaJgj87Lw8";
 export const SITE_URL = "https://mediawisesolutions.au";
 export const BOOKING_URL =
   "https://bookings.cloud.microsoft/book/MediawiseSolutions1@mediawisesolutions.au/";

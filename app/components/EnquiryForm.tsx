@@ -119,7 +119,8 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(prep ? { answers: sent, lead, website: honey, token } : { answers: sent, tracking: trackingDetails(), website: honey, token }),
       });
-      if (res.ok) track(prep ? "questionnaire_submit" : "generate_lead");
+      // A filled honeypot gets a fake OK from the API, so it never counts as a lead or questionnaire.
+      if (res.ok && !honey) track(prep ? "questionnaire_submit" : "generate_lead");
       setStatus(res.ok ? "done" : "failed");
     } catch {
       setStatus("failed");

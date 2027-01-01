@@ -378,7 +378,8 @@ package("F2_Mediawise_Lead_nudge.zip", "F2 Mediawise Lead nudge", "Daily follow 
 
 # ---------------- F3 Discovery booked ----------------
 T = "triggerOutputs()?['body']"
-L3 = "first(body('Find_matching_lead'))"
+# last(): rows come back oldest first, so a lead who enquired twice books against the newest row.
+L3 = "last(body('Find_matching_lead'))"
 CALL_DAY = f"formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'dddd d MMMM')"
 CALL_TIME = f"formatDateTime(convertFromUtc(concat({T}?['start'],'Z'),'{TZ}'),'h:mm tt')"
 def PREP_EMAIL_HTML(opening):
@@ -390,6 +391,7 @@ def PREP_EMAIL_HTML(opening):
             "so we can spend the 20 minutes on what matters to you. If a section doesn't fit your business, just pick Not applicable.</p>"
             f"<p><a href=\"@{{{link}}}\">Fill in the questionnaire</a></p>"
             "<p>See you then.</p><p>Cheers,<br>Mitch Harris<br>Mediawise Solutions<br>0409 265 711</p>")
+# 30 Dec: the trigger splits on body/value so triggerOutputs()?['body'] is one event (without it every field was empty and no lead ever matched).
 # 29 Dec: a booking matches the enquiry by email OR mobile, so a different email typed at Bookings no longer makes a second row
 # (the nudges then stopped too). The mobile match compares the last 9 digits of the row's mobile with the digits in the event body.
 _email_in_event = f"and(not(empty(item()?[coalesce({M}?['Email'],'__none__')])),contains(toLower(concat({T}?['requiredAttendees'],';',{T}?['optionalAttendees'],';',{T}?['body'])),toLower(item()?[coalesce({M}?['Email'],'__none__')])))"
@@ -460,7 +462,7 @@ f3_actions["If_a_lead_booked"] = {"type": "If", "runAfter": {"Find_matching_lead
             }, "else": {"actions": {}}},
     }}}
 package("F3_Mediawise_Discovery_booked.zip", "F3 Mediawise Discovery booked", "When a lead books a call: update the pipeline, email the pre-call questionnaire (automatic), remind them 3 hours before if not done, remind Mitch 30 minutes before",
-        {"When_a_new_event_is_created": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 3},
+        {"When_a_new_event_is_created": {"type": "OpenApiConnection", "recurrence": {"frequency": "Minute", "interval": 3}, "splitOn": "@triggerOutputs()?['body/value']",
             "inputs": {"host": {"connectionName": OL, "operationId": "CalendarGetOnNewItemsV3", "apiId": f"/providers/Microsoft.PowerApps/apis/{OL}"}, "parameters": {"table": "Calendar"}, "authentication": "@parameters('$authentication')"}}},
         f3_actions, [SP, OL, TM])
 

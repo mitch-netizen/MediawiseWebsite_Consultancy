@@ -138,20 +138,24 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
 
   if (status === "done") {
     // 29 Dec: one booking path. The calendar opens right here under the form, so people never leave the site.
-    // The questionnaire comes by email once they book (F3), so nothing else is asked on this screen.
+    // 31 Dec: the calendar is HubSpot meetings. Name and email carry over from the form, and its own form asks the
+    // pre-call questions, so there's no questionnaire email after booking.
+    const name = String(answers.name || "").trim();
+    const calendar = `${BOOKING_URL}?embed=true&firstName=${encodeURIComponent(name.split(" ")[0] || "")}` +
+      `&lastName=${encodeURIComponent(name.split(" ").slice(1).join(" "))}&email=${encodeURIComponent(String(answers.email || "").trim())}`;
     return (
       <div className="card enq-done" role="status">
         <h2 className="h3-style">Thanks, {String(answers.name || "").split(" ")[0]}. Now pick a time.</h2>
-        <p>Choose a time for your 20 minute chat below. Once you&apos;ve booked, I&apos;ll email you a short questionnaire (about 5 minutes) to fill in before we talk.</p>
+        <p>Choose a time for your 20 minute chat below. It asks a few quick questions as you book, so we can spend the 20 minutes on what matters to you.</p>
         <iframe
           className="enq-calendar"
-          src={BOOKING_URL}
+          src={calendar}
           title="Pick a time for your 20 minute chat"
           loading="lazy"
           style={{ width: "100%", height: 1100, border: 0, borderRadius: 12, background: "#fff", marginTop: 8 }}
         />
         <p className="muted small" style={{ marginTop: 12 }}>
-          Calendar not showing? <a href={BOOKING_URL}>Open it here</a> instead.
+          Calendar not showing? <a href={calendar.replace("embed=true&", "")}>Open it here</a> instead.
         </p>
       </div>
     );

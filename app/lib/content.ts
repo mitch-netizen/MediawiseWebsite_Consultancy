@@ -1,8 +1,9 @@
 export const LINKEDIN_URL = "https://www.linkedin.com/company/mediawise-solutions/";
 export const GOOGLE_PROFILE_URL = "https://maps.app.goo.gl/Hyzm9KtwaJgj87Lw8?g_st=ac";
 export const SITE_URL = "https://mediawisesolutions.au";
-export const BOOKING_URL =
-  "https://bookings.cloud.microsoft/book/MediawiseSolutions1@mediawisesolutions.au/";
+// 31 Dec: HubSpot meetings ("20 Min Discovery") in place of Microsoft Bookings. Its form asks the pre-call questions,
+// and F27 picks the booking up from HubSpot.
+export const BOOKING_URL = "https://meetings-ap1.hubspot.com/mws/20-min-discovery";
 // Every "Book a call" button goes here first, so new people answer the discovery questions before the calendar.
 export const BOOK_PATH = "/contact/#book";
 export const EMAIL = "mitch@mediawisesolutions.au";

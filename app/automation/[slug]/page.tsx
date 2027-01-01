@@ -107,7 +107,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
           <h2>Book a 20 minute chat</h2>
           <p>20 minutes, no slides, no hard sell. You tell me how things run in your business today, and I tell you straight whether this build fits. If it doesn&apos;t, I&apos;ll say so.</p>
           <p className="muted small">Prefer to talk now? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
-          <BookingGate id="details" title="Pick a time" firstFix={o.name} />
+          <BookingGate id="details" title="Pick a time" />
         </div>
       </section>
 

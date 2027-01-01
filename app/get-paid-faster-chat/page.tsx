@@ -99,7 +99,7 @@ export default function GetPaidFasterChat() {
             <p className="muted small">Fixed price {aud(o.price)} + GST, about {o.weeks} weeks to go live. Optional care plan {aud(o.carePlan)} + GST a month after that, 3 month minimum.</p>
             <p className="muted small">Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
           </div>
-          <BookingGate id="details" title="Book your 20 minute chat" firstFix={o.name} />
+          <BookingGate id="details" title="Book your 20 minute chat" />
         </div>
       </section>
 

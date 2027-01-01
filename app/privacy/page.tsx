@@ -10,14 +10,14 @@ export default function Privacy() {
       <div className="container legal">
         <span className="eyebrow">Legal</span>
         <h1>Privacy policy</h1>
-        <p className="muted">Last updated 31 December 2026.</p>
+        <p className="muted">Last updated 2 January 2027.</p>
         <p>
           Mediawise Solutions (ABN {ABN}) is run by Mitch Harris, a sole trader based in Central Queensland. This page explains what personal information I collect, why, and what you can do about it. I handle personal information in line with the Australian Privacy Principles.
         </p>
 
         <h2>What I collect</h2>
         <ul>
-          <li><strong>Enquiries.</strong> When you use the enquiry form: your name, business name, email, mobile, industry, what is costing you the most time, and which offer you are interested in.</li>
+          <li><strong>Website chat.</strong> When you use the chat on this site: your name, email, business name, what you would like fixed first and anything you write in the chat, held in HubSpot.</li>
           <li><strong>Bookings.</strong> When you book a 20 minute chat: your name, email, mobile, business name and your answers to the booking questions, held in HubSpot and my calendar.</li>
           <li><strong>Accepting a proposal.</strong> When you accept a proposal online, I text a security code to your mobile and record the time, the name you type, the last digits of the mobile you verified, your IP address and your device and browser type, as proof of the acceptance.</li>
           <li><strong>Clients.</strong> Onboarding answers, agreements, invoices and payment records, and the access I need to the business systems I build in.</li>
@@ -43,7 +43,7 @@ export default function Privacy() {
           <li>Anthropic (the Claude AI assistant, which helps me prepare drafts)</li>
           <li>Cloudflare (website hosting, website forms, spam checks and security)</li>
           <li>Google and Meta (website analytics and advertising measurement, where used)</li>
-          <li>HubSpot (customer records, booking a chat, and website analytics that link visits to enquiries)</li>
+          <li>HubSpot (customer records, website chat, booking a chat, and website analytics that link visits to enquiries)</li>
         </ul>
         <p>I may also disclose information where the law requires it, or with your consent.</p>
 

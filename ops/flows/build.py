@@ -872,6 +872,7 @@ if ARGS.xero:
     exec(compile(open(os.path.join(HERE, "xero_flows.py")).read(), "xero_flows.py", "exec"), globals())
     exec(compile(open(os.path.join(HERE, "sms_alerts.py")).read(), "sms_alerts.py", "exec"), globals())
     exec(compile(open(os.path.join(HERE, "hubspot_flows.py")).read(), "hubspot_flows.py", "exec"), globals())
+    exec(compile(open(os.path.join(HERE, "agent_flows.py")).read(), "agent_flows.py", "exec"), globals())
     exec(compile(open(os.path.join(HERE, "solution.py")).read(), "solution.py", "exec"), globals())
 else:
     print("note: F4, F7, F8 not built (they need the Xero connector). Use --xero once it is connected.")

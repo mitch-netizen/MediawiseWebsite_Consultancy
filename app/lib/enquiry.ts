@@ -27,7 +27,8 @@ export const OFFERS = [
 ];
 
 export const ABOUT_YOU: Q[] = [
-  { id: "name", label: "Your name", type: "text", autoComplete: "name" },
+  { id: "first_name", label: "First name", type: "text", autoComplete: "given-name" },
+  { id: "last_name", label: "Last name", type: "text", autoComplete: "family-name" },
   { id: "email", label: "Email", type: "email", autoComplete: "email" },
   { id: "business", label: "Business name", type: "text", autoComplete: "organization" },
   { id: "mobile", label: "Mobile number", type: "tel", autoComplete: "tel" },
@@ -65,7 +66,7 @@ export const PREP_QUESTIONS: Q[] = [
   { id: "f5_others", section: "Your numbers", label: "Does anyone besides you need those numbers each week?", type: "yesno", showIf: { id: "know_numbers", notEquals: NA } },
 ];
 
-// Short enquiry form: contact details (ABOUT_YOU) plus these, then straight to the calendar.
+// Short enquiry form for people not ready to book: contact details (ABOUT_YOU) plus these.
 export const QUESTIONS: Q[] = [
   { id: "industry", label: "Industry", type: "single", options: ["Trades and construction", "Professional services", "Health and wellbeing", "Retail and hospitality", "Property", "Other"] },
   { id: "first_fix", label: "What would you most like fixed first?", type: "single", options: OFFERS },

@@ -1,20 +1,32 @@
 "use client";
-import { BOOKING_URL } from "../lib/content";
+import { useState } from "react";
+import BookingCalendar from "./BookingCalendar";
 import EnquiryForm from "./EnquiryForm";
 
-// Most people who land here are new, so the short enquiry form shows straight away (it creates their pipeline row,
-// then the thank you screen opens the calendar). Existing clients get a quiet link straight to the calendar.
-export default function BookingGate() {
+// 1 Jan 2027: booking first. The calendar shows straight away and its own form asks the pre-call questions,
+// so nobody types their details twice. The short enquiry form stays for people who aren't ready to book.
+export default function BookingGate({ id = "book", title = "Book a 20 minute chat", intro, firstFix }: { id?: string; title?: string; intro?: string; firstFix?: string }) {
+  const [message, setMessage] = useState(false);
   return (
-    <div id="book" style={{ scrollMarginTop: 100 }}>
-      <div className="card featured">
-        <h2 className="h3-style">Book a 20 minute chat</h2>
-        <p className="muted" style={{ marginBottom: 20 }}>A few quick answers, then pick a time that suits. Under a minute.</p>
-        <EnquiryForm />
-        <p className="gate-existing">
-          Already a client?{" "}
-          <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">Go straight to my calendar<span className="sr-only"> (opens in a new tab)</span></a>
-        </p>
+    <div id={id} className="card featured booking-card" style={{ scrollMarginTop: 100 }}>
+      <h2 className="h3-style">{title}</h2>
+      <p className="muted" style={{ marginBottom: 20 }}>{intro || "Pick a time that suits. It asks a few quick questions as you book, so we can spend the 20 minutes on what matters to you."}</p>
+      <div className="booking-frame">
+        <BookingCalendar />
+      </div>
+      <div className="gate-message">
+        {message ? (
+          <>
+            <h3 className="h3-style" style={{ marginTop: 0 }}>Send a message instead</h3>
+            <p className="muted">Not ready to book? Tell me a little about the business and I&apos;ll get back to you within one business day.</p>
+            <EnquiryForm firstFix={firstFix} />
+          </>
+        ) : (
+          <p className="gate-existing">
+            Not ready to book?{" "}
+            <button type="button" className="link-button" onClick={() => setMessage(true)}>Send a message instead</button>
+          </p>
+        )}
       </div>
     </div>
   );

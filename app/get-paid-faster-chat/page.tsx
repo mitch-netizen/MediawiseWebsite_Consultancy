@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { offers, offerPayments, aud, EMAIL, PHONE, PHONE_HREF } from "../lib/content";
 import { pageMeta } from "../lib/seo";
-import EnquiryForm from "../components/EnquiryForm";
+import BookingGate from "../components/BookingGate";
 
 // Campaign landing page: one job, get a 20 minute chat booked. Kept out of search results and the sitemap.
 export const metadata: Metadata = {
@@ -92,17 +92,14 @@ export default function GetPaidFasterChat() {
       </section>
 
       <section className="section">
-        <div className="container split">
-          <div>
+        <div className="container">
+          <div style={{ maxWidth: 760, marginBottom: 32 }}>
             <h2>Who is behind it</h2>
             <p>I&apos;m Mitch Harris. I spent ten years in commercial leadership, including as General Sales Manager at Southern Cross Austereo, leading a team of 12 and a portfolio of around $7M. I&apos;m based in Central Queensland, in person around Gladstone and Rockhampton and online Australia wide.</p>
             <p className="muted small">Fixed price {aud(o.price)} + GST, about {o.weeks} weeks to go live. Optional care plan {aud(o.carePlan)} + GST a month after that, 3 month minimum.</p>
+            <p className="muted small">Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
           </div>
-          <div id="details" className="card featured">
-            <h3>Book your 20 minute chat</h3>
-            <p>A few quick answers, then pick a time. Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
-            <EnquiryForm firstFix={o.name} />
-          </div>
+          <BookingGate id="details" title="Book your 20 minute chat" firstFix={o.name} />
         </div>
       </section>
 

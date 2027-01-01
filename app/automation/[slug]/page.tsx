@@ -5,7 +5,7 @@ import { offers, aud, SITE_URL, EMAIL, PHONE, PHONE_HREF } from "../../lib/conte
 import { pageMeta } from "../../lib/seo";
 import JsonLd from "../../components/JsonLd";
 import CtaBand from "../../components/CtaBand";
-import EnquiryForm from "../../components/EnquiryForm";
+import BookingGate from "../../components/BookingGate";
 
 export function generateStaticParams() {
   return offers.map((o) => ({ slug: o.slug }));
@@ -103,21 +103,11 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
       </section>
 
       <section className="section">
-        <div className="container split">
-          <div>
-            <h2>Book a 20 minute chat</h2>
-            <p>20 minutes, no slides, no hard sell. You tell me how things run in your business today, and I tell you straight whether this build fits. If it doesn&apos;t, I&apos;ll say so.</p>
-            <ol className="next-steps">
-              <li><strong>Your details.</strong> A few quick answers, under a minute.</li>
-              <li><strong>Pick a time.</strong> My calendar opens straight after.</li>
-              <li><strong>We talk.</strong> 20 minutes on what&apos;s slowing you down.</li>
-            </ol>
-            <p className="muted small">Prefer to talk now? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
-          </div>
-          <div id="details" className="card featured">
-            <h3>Your details, then pick a time</h3>
-            <EnquiryForm firstFix={o.name} />
-          </div>
+        <div className="container">
+          <h2>Book a 20 minute chat</h2>
+          <p>20 minutes, no slides, no hard sell. You tell me how things run in your business today, and I tell you straight whether this build fits. If it doesn&apos;t, I&apos;ll say so.</p>
+          <p className="muted small">Prefer to talk now? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+          <BookingGate id="details" title="Pick a time" firstFix={o.name} />
         </div>
       </section>
 

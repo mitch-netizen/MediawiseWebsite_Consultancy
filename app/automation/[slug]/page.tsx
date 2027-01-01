@@ -46,7 +46,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
           { "@type": "ListItem", position: 2, name: "Automation builds", item: `${SITE_URL}/automation/` },
           { "@type": "ListItem", position: 3, name: o.name, item: url },
         ],

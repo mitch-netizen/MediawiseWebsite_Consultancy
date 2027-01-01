@@ -300,11 +300,14 @@ td a { color: var(--teal-ink); font-weight: 600; }
 .enq-q input[type="text"], .enq-q input[type="email"], .enq-q input[type="tel"] { width: 100%; font: inherit; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 4px; background: var(--white); color: var(--ink); }
 .enq-q input[aria-invalid="true"], .enq-q fieldset[aria-invalid="true"] { border-color: #b42318; }
 .enq-opts { display: flex; flex-wrap: wrap; gap: 10px; }
-.enq-opt { display: flex; align-items: center; gap: 10px; font-weight: 400 !important; border: 1px solid var(--rule); border-radius: 4px; padding: 12px 18px; line-height: 1.3; margin: 0 !important; cursor: pointer; }
-.enq-opt:has(input:checked) { border-color: var(--teal-ink); background: rgba(2, 216, 190, 0.1); }
+/* .enq-q .enq-opt: must beat ".enq-q label" (display block, no padding), or the choices lose their padding and gap. */
+.enq-q .enq-opt { display: flex; align-items: center; gap: 10px; font-weight: 400; border: 1px solid var(--rule); border-radius: 4px; padding: 12px 18px; line-height: 1.3; margin: 0; cursor: pointer; color: var(--ink); background: var(--white); min-height: 48px; }
+.enq-q .enq-opt:hover { border-color: var(--teal-ink); }
+.enq-q .enq-opt:focus-within { outline: 2px solid var(--teal-ink); outline-offset: 2px; }
+.enq-q .enq-opt:has(input:checked) { border-color: var(--teal-ink); background: rgba(2, 216, 190, 0.1); }
 .enq-opt input { accent-color: var(--teal-ink); width: 18px; height: 18px; margin: 0; flex: none; }
-.enq-yn .enq-opt { min-width: 104px; justify-content: center; }
-@media (max-width: 640px) { .enquiry { padding: 20px; } .enq-opt { width: 100%; } .enq-yn .enq-opt { width: auto; flex: 1; } }
+.enq-q .enq-yn .enq-opt { min-width: 104px; justify-content: center; }
+@media (max-width: 640px) { .enquiry { padding: 20px; } .enq-q .enq-opt { width: 100%; } .enq-q .enq-yn .enq-opt { width: auto; flex: 1; } }
 .enq-err { color: #b42318; font-size: 14px; margin: 6px 0 0; }
 .enq-honey { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .enquiry button[type="submit"] { margin-top: 8px; }
@@ -381,3 +384,30 @@ td a { color: var(--teal-ink); font-weight: 600; }
 /* The enquiry form's thank you page, when shown inside the form frame */
 .in-frame .site-header, .in-frame .site-footer, .in-frame .skip-link { display: none; }
 .in-frame .thanks { padding: 32px 0; }
+
+/* Offer page hero: the three facts people look for first (price, timing, systems) */
+.hero-facts { list-style: none; padding: 0; margin: 56px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; max-width: 900px; }
+.hero-facts li { border-top: 1px solid var(--rule-gold); padding-top: 16px; }
+.hero-facts strong { display: block; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 26px; line-height: 1.2; color: var(--gold); }
+.hero-facts span { color: var(--mist); font-size: 15px; }
+@media (max-width: 700px) { .hero-facts { grid-template-columns: 1fr; gap: 20px; margin-top: 40px; } }
+
+/* What happens after the form, beside it */
+.next-steps { list-style: none; counter-reset: ns; padding: 0; margin: 28px 0; }
+.next-steps li { counter-increment: ns; position: relative; padding: 0 0 18px 48px; }
+.next-steps li::before { content: counter(ns); position: absolute; left: 0; top: -2px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--gold-ink); color: var(--gold-ink); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
+.next-steps strong { color: var(--ink); }
+
+/* Small screens: a booking button beside Menu, so it's always one tap away */
+.m-book { display: none; }
+@media (max-width: 920px) {
+  .m-book { display: inline-flex; margin-left: auto; font-size: 15px; padding: 10px 16px; min-height: 44px; }
+  .header-inner { gap: 12px; }
+  .mobile-nav .m-book-link { margin-top: 16px; border-bottom: 0; padding: 14px 20px; }
+}
+@media (max-width: 380px) { .m-book { padding: 10px 12px; font-size: 14px; } }
+
+/* Contact: quiet link for existing clients */
+.gate-existing { margin: 20px 0 0; font-size: 16px; color: var(--mist); }
+.gate-existing a { color: var(--white); }
+#details { scroll-margin-top: 104px; }

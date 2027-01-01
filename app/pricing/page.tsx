@@ -32,7 +32,7 @@ export default function Pricing() {
                     <td>{aud(o.price)}</td>
                     <td>{aud(o.carePlan)} a month</td>
                     <td>{o.weeks} weeks</td>
-                    <td><a className="btn btn-primary" href={BOOK_PATH} aria-label={`Book a 20 minute chat about ${o.name}`} style={{ fontSize: 14, padding: "8px 16px", minHeight: 40, whiteSpace: "nowrap" }}>Book a 20 minute chat</a></td>
+                    <td><a className="btn btn-primary" href={`/automation/${o.slug}/#details`} aria-label={`Book a 20 minute chat about ${o.name}`} style={{ fontSize: 14, padding: "8px 16px", minHeight: 40, whiteSpace: "nowrap" }}>Book a chat</a></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { offers, offerPayments, aud, BOOK_PATH, EMAIL, PHONE, PHONE_HREF } from "../lib/content";
+import { offers, offerPayments, aud, EMAIL, PHONE, PHONE_HREF } from "../lib/content";
 import { pageMeta } from "../lib/seo";
 import EnquiryForm from "../components/EnquiryForm";
 
@@ -30,8 +30,8 @@ export default function GetPaidFasterChat() {
           <p className="lead" style={{ marginTop: 24 }}>Your accounting system does the follow ups, politely and on time. Fixed price. Live in about {o.weeks} weeks.</p>
           <p className="serif">{aud(o.price)} + GST</p>
           <div className="btn-row">
-            <a className="btn btn-primary" href={BOOK_PATH}>Book a 20 minute chat</a>
-            <a className="btn btn-ghost" href="#details">Or send me a few details</a>
+            <a className="btn btn-primary" href="#details">Book a 20 minute chat</a>
+            <a className="text-link" href={PHONE_HREF}>Or call {PHONE}</a>
           </div>
           <p className="muted small" style={{ marginTop: 16 }}>Straight talk, no pitch deck. I tell you whether I can help.</p>
           <p className="muted small" style={{ marginTop: 8 }}>Fixed price. {aud(pay.deposit)} + GST books your start, the rest is due when it goes live. The care plan is optional.</p>
@@ -79,8 +79,8 @@ export default function GetPaidFasterChat() {
             </li>
             <li>
               <span className="step-num tone-teal">2</span>
-              <h3>Pick a start date</h3>
-              <p>A {aud(pay.deposit)} + GST deposit books your kickoff. The build takes about {o.weeks} weeks.</p>
+              <h3>Your proposal and start date</h3>
+              <p>If it fits, you get a fixed price proposal. A {aud(pay.deposit)} + GST deposit books your kickoff, and the build takes about {o.weeks} weeks.</p>
             </li>
             <li>
               <span className="step-num tone-blue">3</span>
@@ -99,9 +99,9 @@ export default function GetPaidFasterChat() {
             <p className="muted small">Fixed price {aud(o.price)} + GST, about {o.weeks} weeks to go live. Optional care plan {aud(o.carePlan)} + GST a month after that, 3 month minimum.</p>
           </div>
           <div id="details" className="card featured">
-            <h3>Send me a few details</h3>
-            <p>Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
-            <EnquiryForm />
+            <h3>Book your 20 minute chat</h3>
+            <p>A few quick answers, then pick a time. Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+            <EnquiryForm firstFix={o.name} />
           </div>
         </div>
       </section>
@@ -126,7 +126,7 @@ export default function GetPaidFasterChat() {
             <h2>Not sure it fits? Ask me.</h2>
             <p className="muted" style={{ marginTop: 12, marginBottom: 0 }}>20 minutes, no slides, no hard sell. I&apos;ll tell you straight whether I can help.</p>
           </div>
-          <a className="btn btn-primary" href={BOOK_PATH}>Book a 20 minute chat</a>
+          <a className="btn btn-primary" href="#details">Book a 20 minute chat</a>
         </div>
       </section>
     </>

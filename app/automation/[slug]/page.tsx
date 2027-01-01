@@ -64,7 +64,13 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
           <p className="serif">{o.fixes}</p>
           <div className="btn-row">
             <a className="btn btn-primary" href="#details">Book a 20 minute chat</a>
+            <a className="text-link" href={PHONE_HREF}>Or call {PHONE}</a>
           </div>
+          <ul className="hero-facts" aria-label="At a glance">
+            <li><strong>{aud(o.price)} + GST</strong><span>Fixed price, agreed before I start</span></li>
+            <li><strong>Live in {o.weeks} weeks</strong><span>Day {o.goLiveDay} from kickoff</span></li>
+            <li><strong>Your systems</strong><span>Built on what you already pay for</span></li>
+          </ul>
         </div>
       </section>
 
@@ -100,8 +106,13 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
         <div className="container split">
           <div>
             <h2>Book a 20 minute chat</h2>
-            <p>Your details, then pick a time. 20 minutes, no slides, no hard sell. If it&apos;s not a fit, I&apos;ll tell you straight.</p>
-            <p className="muted small">Prefer to talk? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
+            <p>20 minutes, no slides, no hard sell. You tell me how things run in your business today, and I tell you straight whether this build fits. If it doesn&apos;t, I&apos;ll say so.</p>
+            <ol className="next-steps">
+              <li><strong>Your details.</strong> A few quick answers, under a minute.</li>
+              <li><strong>Pick a time.</strong> My calendar opens straight after.</li>
+              <li><strong>We talk.</strong> 20 minutes on what&apos;s slowing you down.</li>
+            </ol>
+            <p className="muted small">Prefer to talk now? Call <a href={PHONE_HREF}>{PHONE}</a> or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.</p>
           </div>
           <div id="details" className="card featured">
             <h3>Your details, then pick a time</h3>
@@ -136,7 +147,7 @@ export default async function OfferPage({ params }: { params: Promise<{ slug: st
           </div>
         </div>
       </section>
-      <CtaBand />
+      <CtaBand href="#details" />
     </>
   );
 }

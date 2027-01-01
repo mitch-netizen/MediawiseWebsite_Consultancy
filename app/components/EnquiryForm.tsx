@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { BOOKING_URL } from "../lib/content";
+import BookingCalendar from "./BookingCalendar";
 import { readUtm } from "../lib/utm";
 import { track } from "../lib/track";
 import { ABOUT_YOU, PREP_QUESTIONS, QUESTIONS, YES_NO, cleanMobile, visible, type Q } from "../lib/enquiry";
@@ -31,8 +31,8 @@ function trackingDetails() {
   return { ...utm, ga_client_id: gaClientId, ref, landing_page: window.location.pathname, referrer: document.referrer.slice(0, 200) };
 }
 
-// variant "enquiry" (default): the short form whose job is to get the 20 minute chat booked. It creates the pipeline
-// row, then the thank you screen opens the calendar.
+// variant "enquiry" (default): the short form for people not ready to book a chat. It creates the pipeline row,
+// and the thank you screen offers the calendar with their name and email already filled in.
 // variant "prepare": the questionnaire sent before the call (/prepare/?id=<pipeline id>&e=<email>), so the call is well used.
 // firstFix: on an offer page, the "fixed first" answer starts on that offer (people can still change it).
 // leadEmail: for "prepare" shown straight after an enquiry, the email they just gave (the link's ?e= is used otherwise).
@@ -45,6 +45,7 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "failed">("idle");
   const [honey, setHoney] = useState("");
   const [token, setToken] = useState("");
+  const [showCalendar, setShowCalendar] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -105,7 +106,13 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
     // Only answers that were shown are sent, so hidden follow-ups never carry stale answers.
     const sent: Answers = {};
     for (const q of [...about, ...questions]) if (visible(q, answers)) sent[q.id] = answers[q.id];
-    if (!prep) sent.mobile = cleanMobile(String(answers.mobile)) || String(answers.mobile);
+    if (!prep) {
+      sent.mobile = cleanMobile(String(answers.mobile)) || String(answers.mobile);
+      // The flow and the API take one name field, so first and last name go through joined, as before.
+      sent.name = `${String(answers.first_name || "").trim()} ${String(answers.last_name || "").trim()}`.trim();
+      delete sent.first_name;
+      delete sent.last_name;
+    }
     let lead = { id: "", e: "" };
     try {
       const u = new URLSearchParams(window.location.search);
@@ -137,26 +144,18 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
   }
 
   if (status === "done") {
-    // 29 Dec: one booking path. The calendar opens right here under the form, so people never leave the site.
-    // 31 Dec: the calendar is HubSpot meetings. Name and email carry over from the form, and its own form asks the
-    // pre-call questions, so there's no questionnaire email after booking.
-    const name = String(answers.name || "").trim();
-    const calendar = `${BOOKING_URL}?embed=true&firstName=${encodeURIComponent(name.split(" ")[0] || "")}` +
-      `&lastName=${encodeURIComponent(name.split(" ").slice(1).join(" "))}&email=${encodeURIComponent(String(answers.email || "").trim())}`;
+    // 1 Jan 2027: booking comes first on the page, so this form is for people who'd rather send a message.
+    // The calendar is still one tap away, with first name, last name and email carried over.
+    const firstName = String(answers.first_name || "").trim();
     return (
       <div className="card enq-done" role="status">
-        <h2 className="h3-style">Thanks, {String(answers.name || "").split(" ")[0]}. Now pick a time.</h2>
-        <p>Choose a time for your 20 minute chat below. It asks a few quick questions as you book, so we can spend the 20 minutes on what matters to you.</p>
-        <iframe
-          className="enq-calendar"
-          src={calendar}
-          title="Pick a time for your 20 minute chat"
-          loading="lazy"
-          style={{ width: "100%", height: 1100, border: 0, borderRadius: 12, background: "#fff", marginTop: 8 }}
-        />
-        <p className="muted small" style={{ marginTop: 12 }}>
-          Calendar not showing? <a href={calendar.replace("embed=true&", "")}>Open it here</a> instead.
-        </p>
+        <h2 className="h3-style">Thanks, {firstName}. I&apos;ve got your message.</h2>
+        <p>I&apos;ll get back to you within one business day.</p>
+        {showCalendar ? (
+          <BookingCalendar firstName={firstName} lastName={String(answers.last_name || "").trim()} email={String(answers.email || "").trim()} />
+        ) : (
+          <button type="button" className="btn btn-ghost" onClick={() => setShowCalendar(true)}>Rather pick a time now?</button>
+        )}
       </div>
     );
   }
@@ -225,7 +224,7 @@ export default function EnquiryForm({ firstFix, variant = "enquiry", leadEmail }
         <p className="enq-err" role="alert">Something went wrong sending that. Please try again, or email me directly.</p>
       ) : null}
       <button className="btn btn-primary" type="submit" disabled={status === "sending"}>
-        {status === "sending" ? "Sending…" : prep ? "Send my answers" : "Next: pick a time"}
+        {status === "sending" ? "Sending…" : prep ? "Send my answers" : "Send my message"}
       </button>
     </form>
   );

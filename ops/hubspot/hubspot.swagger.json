@@ -843,6 +843,98 @@
           }
         }
       }
+    },
+    "/crm/v3/objects/meetings": {
+      "post": {
+        "operationId": "CreateMeeting",
+        "summary": "Create meeting",
+        "description": "Logs a meeting on HubSpot records (no calendar invite), optionally associated to a contact and deal.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "properties": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "hs_timestamp": {
+                      "type": "string"
+                    },
+                    "hs_meeting_title": {
+                      "type": "string"
+                    },
+                    "hs_meeting_body": {
+                      "type": "string"
+                    },
+                    "hs_meeting_start_time": {
+                      "type": "string"
+                    },
+                    "hs_meeting_end_time": {
+                      "type": "string"
+                    },
+                    "hs_meeting_outcome": {
+                      "type": "string"
+                    },
+                    "hs_meeting_location": {
+                      "type": "string"
+                    },
+                    "hs_meeting_external_url": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "associations": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "to": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "types": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "associationCategory": {
+                              "type": "string"
+                            },
+                            "associationTypeId": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "securityDefinitions": {

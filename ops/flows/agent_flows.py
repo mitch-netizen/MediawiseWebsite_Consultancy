@@ -3,14 +3,15 @@
 # "Mediawise Solutions Assistant". Trigger "When an agent calls the flow" (Request, kind Skills); they answer with
 # "Respond to the agent" (Response, kind Skills).
 #   F29 Chat free times      reads free times on the 20 Min Discovery meeting link and returns them in Brisbane time
-#   F30 Chat book discovery  books the 20 minute chat in HubSpot (scheduler API) and logs what they want to fix on the contact
+#   F30 Chat book discovery  books the 20 minute chat in HubSpot (scheduler API) and logs what they want to fix on the contact.
+#                            HubSpot sends the Teams invite and reminders; F27 makes or moves the deal and tells Mitch.
 #   F31 Chat send to Mitch   a question the agent can't answer, or a client's change request: HubSpot ticket on the contact,
 #                            plus a Teams card and a text to Mitch
 # HubSpot calls go through the custom connector "HubSpot Mediawise" (service key needs scheduler.meetings.meeting-link.read
 # and crm.objects.tickets.write). The agent never reads CRM records: no search result goes back to the chat.
 # Run by build.py with --xero, before solution.py.
 # =====================================================================================================
-SLUG = "mws/20-min-discovery"
+SLUG = "mws/20-min-discovery-chat"   # chat-only copy of 20 Min Discovery (no CAPTCHA; the public page keeps one). Same calendar and hours.
 MITCH_USER_ID = "108833529"   # HubSpot user id of the meeting link owner (not a secret)
 
 def skills_trigger(fields, required):

@@ -1,7 +1,7 @@
 ---
 title: "Missed call text back: what it is and how it works for a small business"
 description: When you can't answer, an automatic text stops the caller ringing the next business on the list. How missed call text back works and what to check first.
-date:
+date: 2027-01-01
 offer: never-miss-an-enquiry
 ---
 

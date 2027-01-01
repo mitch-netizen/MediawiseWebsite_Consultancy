@@ -1,7 +1,7 @@
 ---
 title: How to set up invoice reminders in Xero (and when they're not enough)
 description: A plain guide to Xero's built in invoice reminders: what to turn on, how to word them so they sound like you, and the gaps worth fixing.
-date:
+date: 2027-01-01
 offer: get-paid-faster
 ---
 

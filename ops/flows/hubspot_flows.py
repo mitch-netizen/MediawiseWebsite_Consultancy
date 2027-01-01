@@ -273,10 +273,14 @@ def _read_booking(loop):
     }
 
 def _search_bookings(name, start_prop, low, high, extra=()):
-    return hs("SearchMeetings", {"body": {"filterGroups": [{"filters": [
-            {"propertyName": "hs_meeting_source", "operator": "IN", "values": BOOKING_SOURCES},
-            {"propertyName": start_prop, "operator": "GTE", "value": f"@{{{_ms(low)}}}"},
-            {"propertyName": start_prop, "operator": "LT", "value": f"@{{{_ms(high)}}}"}, *extra]}],
+    rng = [{"propertyName": start_prop, "operator": "GTE", "value": f"@{{{_ms(low)}}}"},
+           {"propertyName": start_prop, "operator": "LT", "value": f"@{{{_ms(high)}}}"}, *extra]
+    # Chats booked by the website chat agent (F30, scheduler API on mws/20-min-discovery-chat) arrive with source INTEGRATION
+    # and HubSpot's standard title "... x Mediawise Solutions | Discovery Call", so they are picked up by the word Discovery in that title.
+    return hs("SearchMeetings", {"body": {"filterGroups": [
+            {"filters": [{"propertyName": "hs_meeting_source", "operator": "IN", "values": BOOKING_SOURCES}, *rng]},
+            {"filters": [{"propertyName": "hs_meeting_source", "operator": "EQ", "value": "INTEGRATION"},
+                         {"propertyName": "hs_meeting_title", "operator": "CONTAINS_TOKEN", "value": "Discovery"}, *rng]}],
         "properties": ["hs_meeting_title", "hs_meeting_start_time"], "limit": 100}}, {})
 
 # ---- F27 ----

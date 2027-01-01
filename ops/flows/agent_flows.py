@@ -52,7 +52,9 @@ FIX_CODES = ["never_miss_an_enquiry", "quotes_same_day", "get_paid_faster", "onb
 TEAM_CODES = ["just_me", "2_to_5", "6_to_15", "16_or_more"]
 ACC_CODES = ["xero", "myob", "quickbooks", "other", "none"]
 def _code(k, codes, default):
-    return f"if(contains(createArray({','.join(repr(c) for c in codes)}),toLower({IN(k)})),toLower({IN(k)}),'{default}')"
+    # the agent may pass "6 to 15" or "Xero", so match on lower case with spaces as underscores
+    norm = f"replace(toLower({IN(k)}),' ','_')"
+    return f"if(contains(createArray({','.join(repr(c) for c in codes)}),{norm}),{norm},'{default}')"
 START30 = f"div(sub(ticks({IN('text_5')}),621355968000000000),10000)"   # Unix ms, as the scheduler API requires
 def _nv(name, val):
     return f"setProperty(setProperty(json('{{}}'),'name','{name}'),'value',{val})"

@@ -405,7 +405,7 @@ td a { color: var(--teal-ink); font-weight: 600; }
   .header-inner { gap: 12px; }
   .mobile-nav .m-book-link { margin-top: 16px; border-bottom: 0; padding: 14px 20px; }
 }
-@media (max-width: 380px) { .m-book { padding: 10px 12px; font-size: 14px; } }
+@media (max-width: 400px) { .site-header .brand img { height: 38px; } .header-inner { gap: 8px; } .m-book { padding: 8px 12px; font-size: 14px; } .menu-toggle { padding: 8px 12px; } }
 
 /* Contact: quiet link for existing clients */
 .gate-existing { margin: 20px 0 0; font-size: 16px; color: var(--mist); }

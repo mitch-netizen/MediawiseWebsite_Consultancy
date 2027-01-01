@@ -29,13 +29,15 @@ def _from_ms(x):
 SLOT = _from_ms("item()?['startMillisUtc']")
 
 # ---- F29 Chat free times ----
-AV = "coalesce(body('Get_availability')?['linkAvailability']?['linkAvailabilityByDuration']?['1200000']?['availabilities'],json('[]'))"
+def _av(a): return f"coalesce(body('{a}')?['linkAvailability']?['linkAvailabilityByDuration']?['1200000']?['availabilities'],json('[]'))"
+AV = f"union({_av('Get_availability')},{_av('Get_availability_next_month')})"
 NOW_MS = "div(sub(ticks(utcNow()),621355968000000000),10000)"
 f29 = {
     "Get_availability": hs("GetMeetingAvailability", {"slug": SLUG, "timezone": "Australia/Brisbane"}, {}),
-    "Filter_slots": {"type": "Query", "runAfter": {"Get_availability": ["Succeeded"]}, "inputs": {"from": f"@{AV}",
+    "Get_availability_next_month": hs("GetMeetingAvailability", {"slug": SLUG, "timezone": "Australia/Brisbane", "monthOffset": 1}, {"Get_availability": ["Succeeded"]}),
+    "Filter_slots": {"type": "Query", "runAfter": {"Get_availability_next_month": ["Succeeded", "Failed", "TimedOut"]}, "inputs": {"from": f"@{AV}",
         "where": f"@and(greater(item()?['startMillisUtc'],add({NOW_MS},7200000)),greaterOrEquals(formatDateTime(convertFromUtc({SLOT},'{TZ}'),'yyyy-MM-dd'),{IN('text')}))"}},
-    "Times_text": {"type": "Select", "runAfter": {"Filter_slots": ["Succeeded"]}, "inputs": {"from": "@take(body('Filter_slots'),16)",
+    "Times_text": {"type": "Select", "runAfter": {"Filter_slots": ["Succeeded"]}, "inputs": {"from": "@take(body('Filter_slots'),40)",
         "select": f"@concat(formatDateTime(convertFromUtc({SLOT},'{TZ}'),'dddd d MMMM h:mm tt'),' Brisbane time, start_time_utc ',formatDateTime({SLOT},'yyyy-MM-ddTHH:mm:ssZ'))"}},
     "Respond_times": respond({"free_times": "@{if(empty(body('Times_text')),'No free times found. Offer the booking page instead.',join(body('Times_text'),decodeUriComponent('%0A')))}"}, {"Times_text": ["Succeeded"]}),
     "Respond_failed": respond({"free_times": "Could not read free times just now. Offer the booking page instead: https://meetings-ap1.hubspot.com/mws/20-min-discovery"},
@@ -50,7 +52,7 @@ TEAM_CODES = ["just_me", "2_to_5", "6_to_15", "16_or_more"]
 ACC_CODES = ["xero", "myob", "quickbooks", "other", "none"]
 def _code(k, codes, default):
     return f"if(contains(createArray({','.join(repr(c) for c in codes)}),toLower({IN(k)})),toLower({IN(k)}),'{default}')"
-START30 = f"formatDateTime({IN('text_5')},'yyyy-MM-ddTHH:mm:ssZ')"
+START30 = f"div(sub(ticks({IN('text_5')}),621355968000000000),10000)"   # Unix ms, as the scheduler API requires
 def _nv(name, val):
     return f"setProperty(setProperty(json('{{}}'),'name','{name}'),'value',{val})"
 FORM30 = "@createArray(" + ",".join([_nv("company", IN('text_4')), _nv("mobilephone", IN('text_3')), _nv("fix_first", _code('text_7', FIX_CODES, 'not_sure_yet')),
@@ -58,7 +60,7 @@ FORM30 = "@createArray(" + ",".join([_nv("company", IN('text_4')), _nv("mobileph
 f30 = {
     "Book": hs("BookMeeting", {"timezone": "Australia/Brisbane", "body": {
         "slug": SLUG, "firstName": f"@{{{IN('text')}}}", "lastName": f"@{{{IN('text_1')}}}", "email": f"@{{toLower({IN('text_2')})}}",
-        "startTime": f"@{{{START30}}}", "duration": 1200000, "timezone": "Australia/Brisbane", "locale": "en-au",
+        "startTime": f"@{START30}", "duration": 1200000, "timezone": "Australia/Brisbane", "locale": "en-au",
         "likelyAvailableUserIds": [MITCH_USER_ID], "formFields": FORM30}}, {}, retry=False),
     "Log_what_they_want": log_hubspot(f"toLower({IN('text_2')})", IN('text_3'), f"concat({IN('text')},' ',{IN('text_1')})", IN('text_4'), "'note'",
         "'Booked from the website chat'", f"concat('Booked a 20 minute chat from the website chat. What they want to fix: ',{IN('text_6')})", "''", {"Book": ["Succeeded"]}),
@@ -98,7 +100,11 @@ f31 = {
     "Tell_Mitch_in_Teams": teams(f"<p><b>Website chat: @{{{SUBJ31}}}</b></p><p>@{{{_html(TICKET_TEXT)}}}</p><p><a href=\"https://app-ap1.hubspot.com/contacts/444059314/record/0-5/@{{body('Create_ticket')?['id']}}\">Open the ticket in HubSpot</a></p>",
         {"Create_ticket": ["Succeeded", "Failed"]}),
     "Text_Mitch": text_mitch(f"concat('Website chat, ',{SUBJ31},'. From ',{NAME31},'. Details in Teams and HubSpot.')", {"Create_ticket": ["Succeeded", "Failed"]}),
-    "Respond_sent": respond({"result": "Sent to Mitch. He replies within one business day."}, {"Tell_Mitch_in_Teams": ["Succeeded", "Failed"], "Text_Mitch": ["Succeeded", "Failed"]}),
+    "If_reached_Mitch": {"type": "If", "runAfter": {"Tell_Mitch_in_Teams": ["Succeeded", "Failed"], "Text_Mitch": ["Succeeded", "Failed"]},
+        "expression": {"or": [{"equals": ["@actions('Create_ticket')?['status']", "Succeeded"]}, {"equals": ["@actions('Tell_Mitch_in_Teams')?['status']", "Succeeded"]},
+                              {"equals": ["@actions('Text_Mitch')?['status']", "Succeeded"]}]},
+        "actions": {"Respond_sent": respond({"result": "Sent to Mitch. He replies within one business day."}, {})},
+        "else": {"actions": {"Respond_failed": respond({"result": "Sending failed, so Mitch has not received this. Ask them to email mitch@mediawisesolutions.au or book a chat at https://meetings-ap1.hubspot.com/mws/20-min-discovery"}, {})}}},
 }
 package("F31_Mediawise_Chat_send_to_Mitch.zip", "F31 Mediawise Chat send to Mitch", "Website chat agent tool: passes a question or a client's change request to Mitch (HubSpot ticket, Teams, text)",
         skills_trigger([

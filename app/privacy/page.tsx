@@ -10,7 +10,7 @@ export default function Privacy() {
       <div className="container legal">
         <span className="eyebrow">Legal</span>
         <h1>Privacy policy</h1>
-        <p className="muted">Last updated 31 December 2026.</p>
+        <p className="muted">Last updated 2 January 2027.</p>
         <p>
           Mediawise Solutions (ABN {ABN}) is run by Mitch Harris, a sole trader based in Central Queensland. This page explains what personal information I collect, why, and what you can do about it. I handle personal information in line with the Australian Privacy Principles.
         </p>
@@ -21,6 +21,7 @@ export default function Privacy() {
           <li><strong>Bookings.</strong> When you book a 20 minute chat: your name, email, mobile, business name and your answers to the booking questions, held in HubSpot and my calendar.</li>
           <li><strong>Accepting a proposal.</strong> When you accept a proposal online, I text a security code to your mobile and record the time, the name you type, the last digits of the mobile you verified, your IP address and your device and browser type, as proof of the acceptance.</li>
           <li><strong>Clients.</strong> Onboarding answers, agreements, invoices and payment records, and the access I need to the business systems I build in.</li>
+          <li><strong>Website chat.</strong> When you use the chat on this site: what you type, and the name, email, mobile and business details you give it to book a chat or pass a message to me. The chat is an AI assistant; it sends your messages to an AI model to write its replies.</li>
           <li><strong>Website use.</strong> Pages visited, device and browser type, and how you reached the site, including campaign tags in the link you clicked (for example, which ad). This uses cookies and similar technology from analytics, advertising and customer record providers such as Google, Meta and HubSpot, where those are switched on.</li>
         </ul>
 
@@ -37,6 +38,7 @@ export default function Privacy() {
         <p>I do not sell personal information. It is held and processed by the service providers I use to run the business, who may store it outside Australia, including in the United States:</p>
         <ul>
           <li>Microsoft 365 (email, calendar, Teams, OneDrive and SharePoint lists)</li>
+          <li>Microsoft Azure (runs the Claude AI model from Anthropic that answers the website chat; chats may be processed outside Australia)</li>
           <li>Stripe (deposit and care plan payments; I never see your card number)</li>
           <li>Xero (invoicing and accounts)</li>
           <li>Mobile Message (sending text messages, including security codes)</li>
@@ -50,6 +52,9 @@ export default function Privacy() {
         <h2>How I use AI</h2>
         <p>
           I use an AI assistant, Claude by Anthropic, to read enquiry and client details and prepare draft emails, texts and proposals. I check and approve those drafts before they are sent to you.
+        </p>
+        <p>
+          The chat on this website is also an AI assistant (Claude, run in Microsoft Azure). It answers from the information on this site, and it only books a chat or passes a message to me after you confirm the details. This website doesn't store your chat; anything you ask it to pass on goes into my customer records in HubSpot.
         </p>
 
         <h2>Cookies and ad measurement</h2>

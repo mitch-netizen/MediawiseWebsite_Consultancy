@@ -10,7 +10,7 @@ export default function Privacy() {
       <div className="container legal">
         <span className="eyebrow">Legal</span>
         <h1>Privacy policy</h1>
-        <p className="muted">Last updated 31 December 2026.</p>
+        <p className="muted">Last updated 2 January 2027.</p>
         <p>
           Mediawise Solutions (ABN {ABN}) is run by Mitch Harris, a sole trader based in Central Queensland. This page explains what personal information I collect, why, and what you can do about it. I handle personal information in line with the Australian Privacy Principles.
         </p>
@@ -19,6 +19,7 @@ export default function Privacy() {
         <ul>
           <li><strong>Enquiries.</strong> When you use the enquiry form: your name, business name, email, mobile, industry, what is costing you the most time, and which offer you are interested in.</li>
           <li><strong>Bookings.</strong> When you book a 20 minute chat: your name, email, mobile, business name and your answers to the booking questions, held in HubSpot and my calendar.</li>
+          <li><strong>Website chat.</strong> When you use the chat on the site: what you type, and the name, email, mobile and business name you give it. The chat is an AI assistant. It can book a 20 minute chat or pass your question or change request to me, and those details are then held in HubSpot and my calendar.</li>
           <li><strong>Accepting a proposal.</strong> When you accept a proposal online, I text a security code to your mobile and record the time, the name you type, the last digits of the mobile you verified, your IP address and your device and browser type, as proof of the acceptance.</li>
           <li><strong>Clients.</strong> Onboarding answers, agreements, invoices and payment records, and the access I need to the business systems I build in.</li>
           <li><strong>Website use.</strong> Pages visited, device and browser type, and how you reached the site, including campaign tags in the link you clicked (for example, which ad). This uses cookies and similar technology from analytics, advertising and customer record providers such as Google, Meta and HubSpot, where those are switched on.</li>
@@ -36,7 +37,7 @@ export default function Privacy() {
         <h2>Who sees it</h2>
         <p>I do not sell personal information. It is held and processed by the service providers I use to run the business, who may store it outside Australia, including in the United States:</p>
         <ul>
-          <li>Microsoft 365 (email, calendar, Teams, OneDrive and SharePoint lists)</li>
+          <li>Microsoft 365 and Copilot Studio (email, calendar, Teams, OneDrive, SharePoint lists and the website chat)</li>
           <li>Stripe (deposit and care plan payments; I never see your card number)</li>
           <li>Xero (invoicing and accounts)</li>
           <li>Mobile Message (sending text messages, including security codes)</li>

@@ -5,6 +5,7 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Analytics from "./components/Analytics";
 import HubSpotTracking from "./components/HubSpotTracking";
+import ChatWidget from "./components/ChatWidget";
 import { SITE_URL, EMAIL, ABN, offers, LINKEDIN_URL, GOOGLE_PROFILE_URL } from "./lib/content";
 import { OG_IMAGE } from "./lib/seo";
 
@@ -126,6 +127,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Footer />
         <Analytics />
         <HubSpotTracking />
+        <ChatWidget />
       </body>
     </html>
   );

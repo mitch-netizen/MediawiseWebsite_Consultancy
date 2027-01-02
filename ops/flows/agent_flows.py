@@ -115,3 +115,36 @@ package("F31_Mediawise_Chat_send_to_Mitch.zip", "F31 Mediawise Chat send to Mitc
             ("text_3", "Mobile", "Optional. Their mobile"), ("text_4", "Message", "The question or the change they want, in their words"),
             ("text_5", "Kind", "question or change request"), ("text_6", "About", "Optional. The service or build it's about"),
         ], ["text", "text_1", "text_4", "text_5"]), f31, [HS, TM])
+
+# =====================================================================================================
+# WEBSITE CHAT, AZURE ROUTE (2 Jan 2027): F29W, F30W, F31W are copies of F29, F30 and F31 that the website's own chat
+# (functions/api/chat.ts, a Claude model in Microsoft Foundry) calls over HTTP. Same steps; only the trigger and the reply
+# differ. The HTTP trigger is set to Anyone, so its URL (which carries its own signature) is the secret. It lives only in
+# the Cloudflare Pages variables CHAT_FREE_TIMES_URL, CHAT_BOOK_URL and CHAT_SEND_URL, never in the repo or the browser.
+# The Copilot Studio copies (F29 to F31) keep working unchanged.
+# =====================================================================================================
+import copy as _copy
+
+def _web_actions(actions):
+    acts = _copy.deepcopy(actions)
+    def walk(x):
+        if isinstance(x, dict):
+            if x.get("type") == "Response" and x.get("kind") == "Skills":
+                x["kind"] = "Http"
+                body = x["inputs"]["body"]
+                x["inputs"] = {"statusCode": 200, "headers": {"Content-Type": "application/json"}, "body": body}
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(acts)
+    return acts
+
+WEB_TRIGGER = {"manual": {"type": "Request", "kind": "Http", "inputs": {"method": "POST", "triggerAuthenticationType": "All"}}}
+package("F29W_Mediawise_Web_chat_free_times.zip", "F29W Mediawise Web chat free times", "Website chat (Azure route): free times for the 20 minute chat, in Brisbane time. Called by the site's /api/chat.",
+        WEB_TRIGGER, _web_actions(f29), [HS])
+package("F30W_Mediawise_Web_chat_book_discovery.zip", "F30W Mediawise Web chat book discovery", "Website chat (Azure route): books the 20 minute chat in HubSpot. Called by the site's /api/chat.",
+        WEB_TRIGGER, _web_actions(f30), [HS])
+package("F31W_Mediawise_Web_chat_send_to_Mitch.zip", "F31W Mediawise Web chat send to Mitch", "Website chat (Azure route): a question or change request to Mitch (HubSpot ticket, Teams, text). Called by the site's /api/chat.",
+        WEB_TRIGGER, _web_actions(f31), [HS, TM])
